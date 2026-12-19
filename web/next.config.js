@@ -2,7 +2,12 @@
 const pages = ["about", "about_us", "cart", "contact", "privacy-policy", "refund-policy", "shipping-policy", "terms", "track", "products"];
 const productSlugs = ["estilo-mars-polo", "estilo-mars-contrast-cuff", "estilo-full-sleeve-pocket-polo", "estilo-saleena-round-neck"];
 
+const path = require("path");
+
 module.exports = {
+  // The repo root has its own lockfile; pin Next to this folder so tracing/output stay inside web/.
+  turbopack: { root: path.join(__dirname) },
+  outputFileTracingRoot: path.join(__dirname),
   async rewrites() {
     return {
       beforeFiles: [

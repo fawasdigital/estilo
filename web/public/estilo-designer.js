@@ -279,5 +279,22 @@
     }
   }, 1500);
 
+  // Inline button right after "Call Estilo" (product pages)
+  function addNextToCall() {
+    var c = [].slice.call(document.querySelectorAll("a")).filter(function (x) { return /^call estilo/i.test(x.textContent.trim()); })[0];
+    if (!c || !c.parentNode || c.parentNode.querySelector(".esd-call")) return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "esd-call inline-flex items-center justify-center px-6 py-3 rounded-xl text-sm font-semibold";
+    b.style.cssText = "background:#16a34a;color:#fff;border:0;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,.3)";
+    b.textContent = "\uD83D\uDC55 Design your T-shirt";
+    b.addEventListener("click", open);
+    c.insertAdjacentElement("afterend", b);
+    fb.style.display = "none";
+  }
+  addNextToCall();
+  setTimeout(addNextToCall, 800);
+  setTimeout(addNextToCall, 2500);
+
   window.estiloDesigner = { open: open };
 })();

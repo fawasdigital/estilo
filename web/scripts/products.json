@@ -1,0 +1,232 @@
+[
+ {
+  "slug": "estilo-mars-polo",
+  "img": "mars-polo",
+  "name": "Mars Polo",
+  "spec": "200 GSM Semi Polyester",
+  "desc": "A standard everyday polo in good quality 200 GSM semi polyester. It is made for daily wear, with a premium look that lasts.",
+  "bullets": [
+   "Good quality 200 GSM semi polyester fabric",
+   "Standard look, best for daily use",
+   "Premium look and long lasting fabric",
+   "Breathable fabric",
+   "Pure t-shirt fabric",
+   "Suitable for all colours",
+   "Long lasting print",
+   "High quality, medium lasting finish",
+   "Unlimited colour options",
+   "Ideal for custom designs and branding",
+   "Soft touch and a premium look"
+  ],
+  "sizes": [
+   [
+    "S",
+    "36",
+    "18",
+    "25"
+   ],
+   [
+    "M",
+    "38",
+    "19",
+    "26"
+   ],
+   [
+    "L",
+    "40",
+    "20",
+    "27"
+   ],
+   [
+    "XL",
+    "42",
+    "21",
+    "28"
+   ],
+   [
+    "XXL",
+    "44",
+    "22",
+    "29"
+   ],
+   [
+    "XXXL",
+    "46",
+    "23",
+    "30"
+   ]
+  ]
+ },
+ {
+  "slug": "estilo-mars-contrast-cuff",
+  "img": "mars-contrast",
+  "name": "Mars Polo",
+  "spec": "Different Cuff and Collar",
+  "desc": "The same 200 GSM Mars polo, finished with a different cuff and collar and double-needle stitching on the shoulder and sleeves.",
+  "bullets": [
+   "Good quality 200 GSM semi polyester fabric",
+   "Different cuff and collar",
+   "Double needle stitch on shoulder and sleeves",
+   "Multiple colors available",
+   "Pure t-shirt fabric",
+   "Suitable for all colours",
+   "Long lasting print",
+   "High quality, medium lasting finish",
+   "Unlimited colour options",
+   "Ideal for custom designs and branding",
+   "Soft touch and a premium look"
+  ],
+  "sizes": [
+   [
+    "S",
+    "36",
+    "18",
+    "25"
+   ],
+   [
+    "M",
+    "38",
+    "19",
+    "26"
+   ],
+   [
+    "L",
+    "40",
+    "20",
+    "27"
+   ],
+   [
+    "XL",
+    "42",
+    "21",
+    "28"
+   ],
+   [
+    "XXL",
+    "44",
+    "22",
+    "29"
+   ],
+   [
+    "XXXL",
+    "46",
+    "23",
+    "30"
+   ]
+  ]
+ },
+ {
+  "slug": "estilo-full-sleeve-pocket-polo",
+  "img": "full-sleeve",
+  "name": "Full Sleeve Pocket Polo",
+  "spec": "200 GSM Semi Polyester",
+  "desc": "A full sleeve polo with a chest pocket, in 200 GSM semi polyester. Made mainly for outside workers.",
+  "bullets": [
+   "Good quality 200 GSM semi polyester fabric",
+   "Full sleeve polo with a chest pocket",
+   "Made mainly for outside workers",
+   "Multiple colors available",
+   "Suitable for all colours",
+   "Long lasting print",
+   "High quality, medium lasting finish",
+   "Unlimited colour options",
+   "Ideal for custom designs and branding",
+   "Soft touch and a premium look"
+  ],
+  "sizes": [
+   [
+    "S",
+    "36",
+    "18",
+    "25"
+   ],
+   [
+    "M",
+    "38",
+    "19",
+    "26"
+   ],
+   [
+    "L",
+    "40",
+    "20",
+    "27"
+   ],
+   [
+    "XL",
+    "42",
+    "21",
+    "28"
+   ],
+   [
+    "XXL",
+    "44",
+    "22",
+    "29"
+   ],
+   [
+    "XXXL",
+    "46",
+    "23",
+    "30"
+   ]
+  ]
+ },
+ {
+  "slug": "estilo-saleena-round-neck",
+  "img": "saleena",
+  "name": "Saleena",
+  "spec": "Premium Round Neck",
+  "desc": "A lightweight 160 GSM polyester round neck. Soft, comfortable, and breathable for all-day wear.",
+  "bullets": [
+   "Good quality 160 GSM polyester fabric",
+   "Lightweight, soft and comfortable",
+   "Premium round neck",
+   "Breathable fabric for all-day comfort",
+   "Suitable for all colours",
+   "Long lasting print",
+   "High quality, medium lasting finish",
+   "Unlimited colour options",
+   "Ideal for custom designs and branding",
+   "Soft touch and a premium look"
+  ],
+  "sizes": [
+   [
+    "S",
+    "36",
+    "18",
+    "25"
+   ],
+   [
+    "M",
+    "38",
+    "19",
+    "26"
+   ],
+   [
+    "L",
+    "40",
+    "20",
+    "27"
+   ],
+   [
+    "XL",
+    "42",
+    "21",
+    "28"
+   ],
+   [
+    "XXL",
+    "44",
+    "22",
+    "29"
+   ],
+   [
+    "XXXL",
+    "46",
+    "23",
+    "30"
+   ]
+  ]
+ }
+]

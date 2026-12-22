@@ -260,7 +260,13 @@
   overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
 
-  // Floating button on every page
+  // Pages with their own design buttons only need them wired up.
+  var own = [].slice.call(document.querySelectorAll("[data-design]"));
+  own.forEach(function (b) { b.addEventListener("click", open); });
+  window.estiloDesigner = { open: open };
+  if (own.length) return;
+
+  // Floating button on every other page
   var fb = document.createElement("button");
   fb.className = "esd-btn";
   fb.textContent = "👕 Design your T-shirt";

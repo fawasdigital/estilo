@@ -4,12 +4,16 @@
   window.__estiloDesigner = true;
 
   var WA = "919400213500";
+  // Designs are uploaded here so the WhatsApp message can link to them (WhatsApp links cannot attach files).
+  var STORE = "https://zphbyomezpwsczpcofjb.supabase.co/storage/v1/object/";
+  var KEY = "sb_publishable_EjydrElykSSL-AyUuziwsw_oZ6Vo5IN";
+  var MIN = 5;
   var COLORS = [
     ["Royal Blue", "#004CEC"], ["Navy Blue", "#0B1F6B"], ["Red", "#E10600"], ["Maroon", "#7A1F2B"],
     ["Black", "#111111"], ["White", "#FFFFFF"], ["Dark Grey", "#4B5563"], ["Yellow", "#F5C400"],
     ["Peacock Green", "#0F7A45"], ["Olive Green", "#4A5220"], ["Ice Green", "#7ED9C3"], ["Violet", "#6D28D9"]
   ];
-  var state = { color: COLORS[0], side: "front", logos: { front: null, back: null } };
+  var state = { color: COLORS[0], side: "front", logos: { front: null, back: null }, qty: {} };
 
   var css = "" +
     ".esd-btn{position:fixed;left:16px;bottom:16px;z-index:9998;background:#111214;color:#fff;border:0;border-radius:999px;padding:14px 20px;font:700 15px/1 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,76,236,.35);cursor:pointer}" +
@@ -41,6 +45,12 @@
     ".esd-act{display:flex;flex-direction:column;gap:10px;margin-top:auto}" +
     ".esd-wa{background:#16a34a;color:#fff;border:0;border-radius:12px;padding:14px;font-weight:800;font-size:15px;cursor:pointer}" +
     ".esd-dl{background:#fff;color:#004CEC;border:2px solid #004CEC;border-radius:12px;padding:12px;font-weight:800;font-size:15px;cursor:pointer}" +
+    ".esd-qty{display:flex;align-items:center;gap:8px}" +
+    ".esd-qty input{width:74px;text-align:center;font:700 16px system-ui,sans-serif;border:1px solid #cbd5e1;border-radius:8px;padding:8px}" +
+    ".esd-qty button{width:40px;font-size:20px}" +
+    ".esd-text{width:100%;box-sizing:border-box;font:16px system-ui,sans-serif;border:1px solid #cbd5e1;border-radius:8px;padding:10px}" +
+    ".esd-wa:disabled{opacity:.6;cursor:wait}" +
+    ".esd-open{color:#15803d;font-weight:800;text-align:center}" +
     ".esd-hide{display:none!important}";
   var st = document.createElement("style");
   st.textContent = css;
@@ -63,7 +73,11 @@
     '<label class="esd-up">Upload logo<input type="file" accept="image/*" hidden></label>' +
     '<div class="esd-ctl esd-hide" style="margin-top:12px"><div class="esd-row"><span>Size</span><input class="esd-size" type="range" min="30" max="200" value="80"></div>' +
     '<div class="esd-row" style="margin-top:8px"><button class="esd-sm esd-center">Centre</button><button class="esd-sm esd-rm">Remove logo</button><button class="esd-sm esd-bg">Remove background</button></div><div class="esd-note esd-msg" role="status" style="margin-top:8px"></div></div></div>' +
-    '<div class="esd-act"><button class="esd-wa">Send design on WhatsApp</button><button class="esd-dl">Download preview</button></div>' +
+    '<div><h3>Pieces in this colour</h3><div class="esd-qty"><button type="button" class="esd-sm esd-less" aria-label="1 fewer">&minus;</button>' +
+    '<input class="esd-n" type="number" min="0" inputmode="numeric" value="0" aria-label="Pieces in this colour"><button type="button" class="esd-sm esd-more" aria-label="1 more">+</button></div>' +
+    '<div class="esd-note esd-sum" style="margin-top:8px;text-align:left"></div></div>' +
+    '<div><h3>Sizes and notes</h3><textarea class="esd-text" rows="2" maxlength="500" placeholder="e.g. M 10, L 15, XL 5"></textarea></div>' +
+    '<div class="esd-act"><div class="esd-note esd-status" role="status"></div><a class="esd-open esd-hide" rel="noopener">Open WhatsApp</a><button class="esd-wa">Send design on WhatsApp</button><button class="esd-dl">Download preview</button></div>' +
     '</div></div></div>';
   document.body.appendChild(overlay);
 
@@ -129,7 +143,33 @@
   // Print guide rectangles per side [x, y, w, h]
   var GUIDE = { front: [224, 138, 62, 62], back: [140, 112, 120, 140] };
 
+  var nInput = overlay.querySelector(".esd-n");
+
+  function ordered() {
+    return COLORS.filter(function (c) { return state.qty[c[0]] > 0; });
+  }
+  function total() {
+    return ordered().reduce(function (t, c) { return t + state.qty[c[0]]; }, 0);
+  }
+  function showQty() {
+    var list = ordered().map(function (c) { return c[0] + " " + state.qty[c[0]]; });
+    overlay.querySelector(".esd-sum").textContent = list.length
+      ? list.join(", ") + " \u2014 total " + total() + " pieces"
+      : "Minimum " + MIN + " pieces. Pick another colour to add more.";
+  }
+  function setQty(n) {
+    n = Math.max(0, Math.min(100000, Math.floor(n) || 0));
+    state.qty[state.color[0]] = n;
+    showQty();
+    return n;
+  }
+  overlay.querySelector(".esd-less").addEventListener("click", function () { nInput.value = setQty(+nInput.value - 1); });
+  overlay.querySelector(".esd-more").addEventListener("click", function () { nInput.value = setQty(+nInput.value + 1); });
+  nInput.addEventListener("input", function () { setQty(+nInput.value); });
+  showQty();
+
   function render() {
+    nInput.value = state.qty[state.color[0]] || 0;
     var side = state.side;
     var g = GUIDE[side];
     var html = '<g>' + shirt(side) + '</g>' +
@@ -313,11 +353,107 @@
     });
   });
 
-  overlay.querySelector(".esd-wa").addEventListener("click", function () {
-    var msg = "Hi Estilo, I designed a T-shirt: colour " + state.color[0] +
-      ", front logo: " + (state.logos.front ? "yes" : "no") + ", back logo: " + (state.logos.back ? "yes" : "no") +
-      ". I will share my logo and design image here. Please send me a quote.";
-    window.open("https://wa.me/" + WA + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+  // Front and back of every ordered colour on one sheet, one colour per row.
+  function sheet(colors, done) {
+    var keep = state.color, c = document.createElement("canvas"), x = c.getContext("2d"), i = 0;
+    c.width = 800; c.height = 440 * colors.length;
+    (function next() {
+      if (i === colors.length) { state.color = keep; render(); return done(c); }
+      state.color = colors[i];
+      snapshot("front", function (f) {
+        snapshot("back", function (b) {
+          x.drawImage(f, 0, i * 440, 400, 440);
+          x.drawImage(b, 400, i * 440, 400, 440);
+          x.fillStyle = "#111"; x.font = "bold 18px sans-serif";
+          x.fillText(colors[i][0] + " - " + state.qty[colors[i][0]] + " pcs", 14, i * 440 + 28);
+          i++; next();
+        });
+      });
+    })();
+  }
+
+  function toBlob(canvas, type) {
+    return new Promise(function (ok, no) {
+      canvas.toBlob(function (b) { b ? ok(b) : no(new Error("image")); }, type, 0.9);
+    });
+  }
+
+  // The logo as the customer uploaded it, turned into PNG only when the store would reject it.
+  function logoBlob(src) {
+    return fetch(src).then(function (r) { return r.blob(); }).then(function (b) {
+      if (/^image\/(png|jpeg|webp)$/.test(b.type) && b.size <= 5e6) return b;
+      return new Promise(function (ok, no) {
+        var im = new Image();
+        im.onload = function () {
+          var w = im.naturalWidth || 1000, h = im.naturalHeight || 1000, s = Math.min(1, 2000 / Math.max(w, h));
+          if (b.type === "image/svg+xml") s = 2000 / Math.max(w, h);
+          var c = document.createElement("canvas");
+          c.width = Math.round(w * s); c.height = Math.round(h * s);
+          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+          toBlob(c, "image/png").then(ok, no);
+        };
+        im.onerror = no;
+        im.src = src;
+      });
+    });
+  }
+
+  function upload(path, blob) {
+    return fetch(STORE + "designs/" + path, { method: "POST", headers: { apikey: KEY, "Content-Type": blob.type }, body: blob })
+      .then(function (r) {
+        if (!r.ok) throw new Error("upload " + r.status);
+        return STORE + "public/designs/" + path;
+      });
+  }
+
+  var waBtn = overlay.querySelector(".esd-wa");
+  var status = overlay.querySelector(".esd-status");
+  var openLink = overlay.querySelector(".esd-open");
+
+  function waUrl(links) {
+    var notes = overlay.querySelector(".esd-text").value.trim();
+    return "https://wa.me/" + WA + "?text=" + encodeURIComponent(
+      "Hi Estilo, I designed a T-shirt and would like a quote.\n\n" +
+      ordered().map(function (c) { return c[0] + ": " + state.qty[c[0]] + " pcs"; }).join("\n") +
+      "\nTotal: " + total() + " pieces" +
+      "\nColours: " + ordered().length +
+      "\nFront logo: " + (state.logos.front ? "yes" : "no") +
+      "\nBack logo: " + (state.logos.back ? "yes" : "no") +
+      (notes ? "\nSizes/notes: " + notes : "") +
+      (links ? "\n\n" + links : ""));
+  }
+
+  function go(url) {
+    openLink.href = url;
+    openLink.classList.remove("esd-hide");
+    location.href = url; // same tab, so phones do not block it as a pop-up
+  }
+
+  waBtn.addEventListener("click", function () {
+    openLink.classList.add("esd-hide");
+    if (!state.logos.front && !state.logos.back) { status.textContent = "Upload your logo on the front or back first."; return; }
+    if (total() < MIN) { status.textContent = "Add at least " + MIN + " pieces."; return; }
+    waBtn.disabled = true;
+    status.textContent = "Saving your design\u2026";
+    var id = Date.now().toString(36) + "-" + Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(8)), function (n) { return (n + 256).toString(16).slice(1); }).join("");
+    sheet(ordered(), function (canvas) {
+      var jobs = [toBlob(canvas, "image/jpeg").then(function (b) { return upload(id + "/design.jpg", b); })
+        .then(function (u) { return "Design: " + u; })];
+      ["front", "back"].forEach(function (side) {
+        var L = state.logos[side];
+        if (!L) return;
+        jobs.push(logoBlob(L.src).then(function (b) { return upload(id + "/logo-" + side + "." + b.type.split("/")[1], b); })
+          .then(function (u) { return (side === "front" ? "Front" : "Back") + " logo file: " + u; }));
+      });
+      Promise.all(jobs).then(function (links) {
+        status.textContent = "Design saved. Press send in WhatsApp.";
+        go(waUrl(links.join("\n")));
+      }).catch(function () {
+        status.textContent = "Could not save the design. Use Download preview and attach it in WhatsApp.";
+        openLink.href = waUrl("I will attach my design here.");
+        openLink.classList.remove("esd-hide");
+      }).then(function () { waBtn.disabled = false; });
+    });
   });
 
   function open() { overlay.classList.add("on"); document.body.style.overflow = "hidden"; render(); }

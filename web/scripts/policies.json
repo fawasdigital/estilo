@@ -41,7 +41,7 @@
  "terms": {
   "title": "Terms & Conditions",
   "intro": "Please read these terms carefully before placing an order with Estilo.",
-  "updated": "Last updated: August 2026",
+  "updated": "Last updated: December 2026",
   "sections": [
    [
     "Acceptance of Terms",
@@ -49,7 +49,7 @@
    ],
    [
     "Products & Orders",
-    "All custom orders require a minimum order quantity (MOQ) as specified on each product page. Orders are confirmed only after successful payment. Design and artwork approvals must be given in writing or via WhatsApp/email before production begins. Estilo is not responsible for errors in artwork provided by the customer."
+    "All custom orders require a minimum order quantity (MOQ) as specified on each product page. Orders are confirmed only after the 50% advance payment is received. Design and artwork approvals must be given in writing or via WhatsApp/email before production begins. Estilo is not responsible for errors in artwork provided by the customer."
    ],
    [
     "Pricing & Taxes",
@@ -57,7 +57,7 @@
    ],
    [
     "Payment",
-    "We accept UPI, debit/credit cards, and net banking via Razorpay. For partial payment orders, the remaining balance must be paid at the time of delivery. Non-payment of the outstanding amount may result in order cancellation, return, and account suspension. Partial payment advances are non-refundable."
+    "We accept UPI, debit/credit cards, and net banking via Razorpay. Every order needs a 50% advance payment before production begins. The remaining 50% must be paid when production is complete. Orders are dispatched for delivery only after the full payment is received. Cash on delivery is not available. Non-payment of the remaining amount may result in order cancellation and account suspension. The advance is non-refundable, except as stated in our Cancellation & Refund Policy."
    ],
    [
     "Delivery",
@@ -88,7 +88,7 @@
  "refund-policy": {
   "title": "Cancellation & Refund Policy",
   "intro": "Because every order is custom-made for you, please read this policy carefully before placing an order.",
-  "updated": "Last updated: August 2026",
+  "updated": "Last updated: December 2026",
   "sections": [
    [
     "Order Cancellation",
@@ -104,7 +104,7 @@
    ],
    [
     "Refund Policy",
-    "As all orders are personalized and customized specifically for you, refunds are not offered for change of mind, incorrect sizes chosen by the customer, or minor colour variations due to screen display differences. If a manufacturing defect or error on our part is confirmed within 7 days of delivery (with supporting evidence), we will provide a full replacement or refund. Partial payment advances are non-refundable unless the error is ours."
+    "As all orders are personalized and customized specifically for you, refunds are not offered for change of mind, incorrect sizes chosen by the customer, or minor colour variations due to screen display differences. If a manufacturing defect or error on our part is confirmed within 7 days of delivery (with supporting evidence), we will provide a full replacement or refund. The 50% advance is non-refundable unless the error is ours."
    ],
    [
     "Bulk Order Defects",
@@ -119,11 +119,11 @@
  "shipping-policy": {
   "title": "Shipping & Delivery Policy",
   "intro": "Everything you need to know about how and when your order reaches you.",
-  "updated": "Last updated: August 2026",
+  "updated": "Last updated: December 2026",
   "sections": [
    [
     "Order Processing",
-    "Orders placed before 2 PM are picked up for production within 24 hours. Custom orders typically take 3–5 working days for production before dispatch, depending on order size and complexity. You will receive a WhatsApp and email notification once your order is dispatched with tracking details."
+    "Production begins after your 50% advance is received. Orders placed before 2 PM are picked up for production within 24 hours. Custom orders typically take 3–5 working days for production before dispatch, depending on order size and complexity. When production is complete, the remaining 50% is due, and we dispatch your order only after the full payment is received. You will receive a WhatsApp and email notification once your order is dispatched with tracking details."
    ],
    [
     "Delivery Timeline",

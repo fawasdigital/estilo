@@ -94,3 +94,116 @@ def render(name):
 
 with ThreadPoolExecutor(4) as pool:
     list(pool.map(render, ["mars-polo", "mars-contrast", "full-sleeve", "saleena"]))
+
+# Home page hero: product fronts with the sample logo taken off, plus the plain white polo back.
+# name: (colour, height on the 640 px canvas, box around the sample logo as fractions x0, x1, y0, y1)
+FRONTS = {"mars-contrast": ("black", 545, (.60, .775, .205, .375)),
+          "saleena": ("yellow", 575, (.575, .76, .115, .245)),
+          "mars-polo": ("red", 600, (.575, .775, .225, .375)),
+          "full-sleeve": ("dark-grey", 585, (.618, .765, .325, .45))}
+
+def plain(rgb, box):
+    """Fill the logo box smoothly from the cloth around it, then add the cloth's own grain back."""
+    h, w = rgb.shape[:2]
+    x0, x1, y0, y1 = int(box[0]*w), int(box[1]*w), int(box[2]*h), int(box[3]*h)
+    f = rgb.astype(np.float32)
+    p = cv2.GaussianBlur(f, (0, 0), 1.5)[y0-1:y1+1, x0-1:x1+1].copy()
+    p[1:-1, 1:-1] = np.concatenate([p[0], p[-1], p[:, 0], p[:, -1]]).mean(0)
+    for _ in range(9000):
+        p[1:-1, 1:-1] = (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 4
+    grain = (f - cv2.GaussianBlur(f, (0, 0), 1.5))[y1+4:y1+4+(y1-y0), x0:x1]
+    f[y0:y1, x0:x1] = p[1:-1, 1:-1] + np.clip(grain, -6, 6)
+    return np.clip(f, 0, 255).astype(np.uint8)
+
+def front(name):
+    slug, height, box = FRONTS[name]
+    rgb, a = cutout(name)
+    rgb = plain(recolour(name, rgb, a, next(c["hex"] for c in COLOURS if c["slug"] == slug)), box)
+    im = Image.fromarray(np.dstack([rgb, a]))
+    k = 1.5  # saved at 960 px
+    im = im.resize((round(im.width * height * k / im.height), round(height * k)), Image.LANCZOS)
+    out = Image.new("RGBA", (960, 960))
+    out.paste(im, ((960 - im.width) // 2, round(27 * k)))
+    out.save(WEB / f"public/hero/front-{name}.webp", quality=88, method=4)
+
+def back():
+    im = Image.open(WEB / "public/hero/polo-back.webp").convert("RGBA")
+    im.alpha_composite(Image.open(WEB / "public/hero/polo-collar-back.webp").convert("RGBA"))
+    im.save(WEB / "public/hero/back-white.webp", quality=88)
+
+# Back views, made from the fronts so the cloth and shape match. On the 960 px canvas:
+# where the shoulder meets the collar (left, right), then the areas to fill with plain cloth.
+BACKS = {"mars-contrast": ((357, 86), (613, 84), [(335, 0, 632, 178), (430, 120, 525, 345)]),
+         "mars-polo": ((352, 98), (606, 95), [(335, 0, 622, 202), (435, 120, 522, 355)]),
+         "full-sleeve": ((358, 102), (606, 98), [(335, 0, 630, 202), (450, 120, 530, 360), (540, 285, 712, 475)]),
+         "saleena": ((372, 46), (594, 44), [(355, 0, 612, 105)])}
+
+def back_of(name):
+    (lx, ly), (rx, ry), holes = BACKS[name]
+    im = np.array(Image.open(WEB / f"public/hero/front-{name}.webp").convert("RGBA")).astype(np.float32)
+    f, a = im[..., :3], im[..., 3] / 255
+    n = 960
+    xs = np.arange(n, dtype=np.float32)
+    # neckline: a gentle curve between the two shoulder points
+    u = np.clip((xs - lx) / (rx - lx), 0, 1)
+    collar = name != "saleena"
+    line = ly + (ry - ly) * u - (22 if collar else -13) * 4 * u * (1 - u)
+    inside = (xs >= lx) & (xs <= rx)
+    yy = np.arange(n, dtype=np.float32)[:, None]
+    a = np.where(inside[None] & (yy < 250), np.clip(yy - line[None] + .5, 0, 1), a)
+    hole = np.zeros((n, n), np.float32)
+    for x0, y0, x1, y1 in holes: hole[y0:y1, x0:x1] = 1
+    hole = cv2.dilate(hole, np.ones((19, 19), np.uint8))
+    known = ((hole == 0) & (im[..., 3] > 250)).astype(np.float32)
+    # smooth fill, coarse to fine
+    fill = cv2.GaussianBlur(f * known[..., None], (0, 0), 90) / (cv2.GaussianBlur(known, (0, 0), 90)[..., None] + 1e-5)
+    small = 4
+    kf = cv2.resize(known, None, fx=1/small, fy=1/small, interpolation=cv2.INTER_AREA)
+    kf = (kf > .99).astype(np.float32)[..., None]
+    sf = cv2.resize(cv2.GaussianBlur(f, (0, 0), 3), (n // small, n // small), interpolation=cv2.INTER_AREA)
+    g = cv2.resize(fill, (n // small, n // small), interpolation=cv2.INTER_AREA)
+    area = cv2.resize(((hole > 0) & (a > 0)).astype(np.float32), (n // small, n // small)) > 0
+    area = area[..., None] & (kf == 0)
+    outside = ~(area[..., 0]) & (kf[..., 0] == 0)
+    w = np.where(outside, 1e-4, 1).astype(np.float32)[..., None]
+    g = np.where(kf > 0, sf, g)
+    for _ in range(4000):
+        gw = g * w
+        num = sum(np.roll(gw, d, ax) for d, ax in ((1, 0), (-1, 0), (1, 1), (-1, 1)))
+        den = sum(np.roll(w, d, ax) for d, ax in ((1, 0), (-1, 0), (1, 1), (-1, 1)))
+        g = np.where(area, num / den, g)
+    g = cv2.resize(g, (n, n), interpolation=cv2.INTER_CUBIC)
+    grain = f - cv2.GaussianBlur(f, (0, 0), 1.6)
+    grain = np.clip(np.roll(grain, -330, 0), -5, 5) * (np.roll(known, -330, 0)[..., None])
+    soft = cv2.GaussianBlur(cv2.dilate(hole, np.ones((25, 25), np.uint8)), (0, 0), 11)[..., None]
+    f = f * (1 - soft) + (g + grain) * soft
+    f, a = f[:, ::-1].copy(), a[:, ::-1].copy()
+    lx, rx, ly, ry = n - rx, n - lx, ry, ly
+    if collar:
+        piece = np.array(Image.open(WEB / "public/hero/polo-collar-back.webp").convert("RGBA").crop((237, 27, 402, 76)))
+        top, bottom = 40, max(ly, ry) + 9
+        cw = rx - lx + 14
+        piece = cv2.resize(piece, (cw, bottom - top), interpolation=cv2.INTER_CUBIC).astype(np.float32)
+        L, ca = piece[..., :3].mean(2), piece[..., 3] / 255
+        src = np.array(Image.open(WEB / f"public/hero/front-{name}.webp").convert("RGB"))[110:150, 350:385].reshape(-1, 3)
+        tint = np.median(src, 0)
+        shade = np.clip(cv2.GaussianBlur(L, (0, 0), 1) / np.median(L[ca > .9]), .5, 1.1) ** 2.2
+        v = np.linspace(1.08, .86, len(L))[:, None]
+        cloth = np.clip(tint * (shade * v)[..., None], 0, 255)
+        layer, la = np.zeros_like(f), np.zeros((n, n), np.float32)
+        layer[top:bottom, lx-7:lx-7+cw], la[top:bottom, lx-7:lx-7+cw] = cloth, ca
+        shadow = cv2.GaussianBlur(np.roll(la, 7, 0), (0, 0), 5)[..., None]
+        f = f * (1 - .5 * shadow)
+        f = f * (1 - la[..., None]) + layer * la[..., None]
+        a = np.maximum(a, la)
+    else:  # ribbed neckband
+        line = line[::-1]
+        band = np.where(((xs >= lx) & (xs <= rx))[None], np.exp(-((yy - line[None] - 17) / 1.3) ** 2), 0)
+        f = f * (1 - .28 * band[..., None])
+    out = np.dstack([f, a * 255]).clip(0, 255).astype(np.uint8)
+    Image.fromarray(out).save(WEB / f"public/hero/back-{name}.webp", quality=88, method=4)
+
+for name in FRONTS:
+    front(name)
+    back_of(name)
+back()

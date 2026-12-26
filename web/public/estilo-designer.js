@@ -49,7 +49,6 @@
     ".esd-qty{display:flex;align-items:center;gap:8px}" +
     ".esd-qty input{width:74px;text-align:center;font:700 16px system-ui,sans-serif;border:1px solid #cbd5e1;border-radius:8px;padding:8px}" +
     ".esd-qty button{width:40px;font-size:20px}" +
-    ".esd-text{width:100%;box-sizing:border-box;font:16px system-ui,sans-serif;border:1px solid #cbd5e1;border-radius:8px;padding:10px}" +
     ".esd-wa:disabled{opacity:.6;cursor:wait}" +
     ".esd-open{color:#15803d;font-weight:800;text-align:center}" +
     ".esd-hide{display:none!important}";
@@ -77,7 +76,6 @@
     '<div><h3>Pieces in this colour</h3><div class="esd-qty"><button type="button" class="esd-sm esd-less" aria-label="1 fewer">&minus;</button>' +
     '<input class="esd-n" type="number" min="0" inputmode="numeric" value="0" aria-label="Pieces in this colour"><button type="button" class="esd-sm esd-more" aria-label="1 more">+</button></div>' +
     '<div class="esd-note esd-sum" style="margin-top:8px;text-align:left"></div></div>' +
-    '<div><h3>Sizes and notes</h3><textarea class="esd-text" rows="2" maxlength="500" placeholder="e.g. M 10, L 15, XL 5"></textarea></div>' +
     '<div class="esd-act"><div class="esd-note esd-status" role="status"></div><a class="esd-open esd-hide" rel="noopener">Open WhatsApp</a><button class="esd-wa">Send design on WhatsApp</button><button class="esd-dl">Download preview</button></div>' +
     '</div></div></div>';
   document.body.appendChild(overlay);
@@ -396,7 +394,6 @@
   var openLink = overlay.querySelector(".esd-open");
 
   function waUrl(links) {
-    var notes = overlay.querySelector(".esd-text").value.trim();
     return "https://wa.me/" + WA + "?text=" + encodeURIComponent(
       "Hi Estilo, I designed a T-shirt and would like a quote.\n\n" +
       ordered().map(function (c) { return c[0] + ": " + state.qty[c[0]] + " pcs"; }).join("\n") +
@@ -404,7 +401,6 @@
       "\nColours: " + ordered().length +
       "\nFront logo: " + (state.logos.front ? "yes" : "no") +
       "\nBack logo: " + (state.logos.back ? "yes" : "no") +
-      (notes ? "\nSizes/notes: " + notes : "") +
       (links ? "\n\n" + links : ""));
   }
 

@@ -1,0 +1,154 @@
+{
+ "privacy-policy": {
+  "title": "Privacy Policy",
+  "intro": "Your privacy matters to us. Here's exactly how we handle your data.",
+  "updated": "Last updated: August 2026",
+  "sections": [
+   [
+    "Our Commitment",
+    "Estilo is committed to protecting your privacy. This policy explains how we collect, use, and safeguard any personal information you provide when using this website. All online transactions are electronically encrypted. Your financial and personal data will never be sold or shared with outside parties for marketing purposes."
+   ],
+   [
+    "Information We Collect",
+    "We may collect: name, email address, phone number, shipping and billing address, date of birth (if provided), demographic information, order history and payment transaction details. We do not store full card numbers — payment data is processed securely by Razorpay."
+   ],
+   [
+    "How We Use Your Information",
+    "Your information is used to: process and fulfil your orders, provide customer support, send order updates and notifications via email, SMS, or WhatsApp, improve our website and services, contact you for market research, and comply with legal obligations. By creating an account, you agree to receive communications from us. You may opt out at any time by contacting us via our contact form."
+   ],
+   [
+    "Data Sharing",
+    "We do not sell or rent your personal data to any third party. We share your data only with trusted service partners required to fulfil your order — including logistics providers, payment processors (Razorpay), and communication platforms. All partners are contractually obligated to protect your data and use it only for the intended purpose."
+   ],
+   [
+    "Data Security",
+    "We use industry-standard SSL encryption for all data transmission on our website. Payment information is handled entirely by Razorpay and is never stored on our servers. Access to personal data is restricted to authorised staff only."
+   ],
+   [
+    "Cookies",
+    "We use essential cookies for website functionality, session management, and cart persistence. Analytics cookies help us understand website usage and improve our services. You may disable non-essential cookies through your browser settings, though this may affect some website features."
+   ],
+   [
+    "Your Rights",
+    "You have the right to access, correct, or request deletion of your personal data at any time. To exercise these rights, contact us via our contact form or WhatsApp. We will respond within 30 days. If you believe any information we hold is incorrect or incomplete, we will promptly correct it upon verification."
+   ],
+   [
+    "Policy Updates",
+    "We may update this privacy policy from time to time. Changes will be posted on this page with an updated date. Continued use of our website after changes are posted constitutes acceptance of the updated policy."
+   ]
+  ]
+ },
+ "terms": {
+  "title": "Terms & Conditions",
+  "intro": "Please read these terms carefully before placing an order with Estilo.",
+  "updated": "Last updated: August 2026",
+  "sections": [
+   [
+    "Acceptance of Terms",
+    "By placing an order or using Estilo, you (the Customer) are deemed to have accepted all terms and conditions listed here. We reserve the right to update these terms at any time. Customers are advised to review them before each order."
+   ],
+   [
+    "Products & Orders",
+    "All custom orders require a minimum order quantity (MOQ) as specified on each product page. Orders are confirmed only after successful payment. Design and artwork approvals must be given in writing or via WhatsApp/email before production begins. Estilo is not responsible for errors in artwork provided by the customer."
+   ],
+   [
+    "Pricing & Taxes",
+    "All prices are listed in Indian Rupees (INR). Prices include applicable GST (5%, 12%, 18%, or 28%) based on product category. Estilo is fully GST compliant. Shipping charges, if applicable, are displayed at checkout. Prices may change without prior notice."
+   ],
+   [
+    "Payment",
+    "We accept UPI, debit/credit cards, and net banking via Razorpay. For partial payment orders, the remaining balance must be paid at the time of delivery. Non-payment of the outstanding amount may result in order cancellation, return, and account suspension. Partial payment advances are non-refundable."
+   ],
+   [
+    "Delivery",
+    "Orders placed before 2 PM are processed within 48–72 hours. Delivery typically takes 4–10 working days depending on your location. Estilo is not liable for delays caused by incorrect delivery addresses, public holidays, natural disasters, government restrictions, or courier policies. Rejected or undelivered orders returned to us may still be chargeable."
+   ],
+   [
+    "No Return Policy",
+    "As all products are customized with your logo or artwork, no returns or exchanges are accepted. Orders cannot be cancelled after production begins. Change requests may be accommodated within 2 working hours of order placement, but are not guaranteed. Refer to our Cancellation & Refund Policy for replacement eligibility."
+   ],
+   [
+    "Intellectual Property",
+    "You warrant that any artwork, logos, or designs you provide are owned by you or that you hold proper rights or licenses to use them for printing. Estilo is not responsible for any copyright or trademark infringement arising from customer-provided artwork. Estilo has no affiliation with any third-party brands."
+   ],
+   [
+    "Limitation of Liability",
+    "Estilo's liability is limited to the value of the purchased product. We are not liable for indirect damages, lost profits, consequential losses, or any mismatch in quality expectations beyond manufacturing defects. The service is provided 'as is' without warranties of any kind beyond what is stated."
+   ],
+   [
+    "Governing Law & Jurisdiction",
+    "These terms are governed by the laws of India. All disputes shall be subject to the jurisdiction of courts in India. Customers agree to resolve disputes through mutual discussion before approaching legal forums."
+   ],
+   [
+    "Contact",
+    "Customer Support: WhatsApp or contact form (link below). Working hours: Monday to Saturday, 10 AM to 7 PM. For order-related queries, always mention your Order ID (e.g. MPC0001)."
+   ]
+  ]
+ },
+ "refund-policy": {
+  "title": "Cancellation & Refund Policy",
+  "intro": "Because every order is custom-made for you, please read this policy carefully before placing an order.",
+  "updated": "Last updated: August 2026",
+  "sections": [
+   [
+    "Order Cancellation",
+    "You may cancel your order within 1 hour of placement by contacting us via WhatsApp or the contact form with your Order ID. Once your order enters production, cancellation is not possible as we begin work immediately on custom items. Personalized and bulk orders cannot be cancelled or refunded once confirmed."
+   ],
+   [
+    "Replacement Policy",
+    "Products are eligible for replacement only if received in a damaged or defective condition due to manufacturing or transit issues. You must inform our team within 2 hours of receiving the package. A complete, uncut unboxing video — showing the sealed courier package through to the product — is mandatory for any replacement claim. Claims without this video will not be entertained under any circumstances."
+   ],
+   [
+    "Unboxing Video Requirement",
+    "The unboxing video must: (1) begin showing the sealed courier packet before it is opened, (2) be continuous with no cuts or edits, and (3) clearly show the shipping label, packaging, and the damaged or defective item. This policy exists to ensure fairness and transparency for all parties."
+   ],
+   [
+    "Refund Policy",
+    "As all orders are personalized and customized specifically for you, refunds are not offered for change of mind, incorrect sizes chosen by the customer, or minor colour variations due to screen display differences. If a manufacturing defect or error on our part is confirmed within 7 days of delivery (with supporting evidence), we will provide a full replacement or refund. Partial payment advances are non-refundable unless the error is ours."
+   ],
+   [
+    "Bulk Order Defects",
+    "For bulk orders, if more than 10% of items in the shipment are defective, a full order replacement is offered at no additional cost. Our team will inspect the submitted evidence and coordinate replacement dispatch within 3–5 business days of approval."
+   ],
+   [
+    "Refund Processing",
+    "Once a refund is approved, it is processed within 5–7 business days to your original payment method. For UPI, debit/credit cards, or net banking, the amount may take an additional 3–5 banking days to reflect in your account."
+   ]
+  ]
+ },
+ "shipping-policy": {
+  "title": "Shipping & Delivery Policy",
+  "intro": "Everything you need to know about how and when your order reaches you.",
+  "updated": "Last updated: August 2026",
+  "sections": [
+   [
+    "Order Processing",
+    "Orders placed before 2 PM are picked up for production within 24 hours. Custom orders typically take 3–5 working days for production before dispatch, depending on order size and complexity. You will receive a WhatsApp and email notification once your order is dispatched with tracking details."
+   ],
+   [
+    "Delivery Timeline",
+    "Delivery typically takes 4–10 working days after dispatch, depending on your location within India. Metro cities (Delhi, Mumbai, Bengaluru, Chennai, Hyderabad, Kolkata) generally receive orders faster. Remote or hilly areas may take longer. All delivery timelines are estimates and not guaranteed."
+   ],
+   [
+    "Shipping Coverage",
+    "We ship across all major cities and states in India via trusted courier partners. If delivery to your pincode is not serviceable, our team will contact you to arrange an alternative or recommend a nearby pickup point."
+   ],
+   [
+    "Shipping Charges",
+    "Shipping charges, if applicable, are calculated and displayed at checkout based on your delivery location and order weight. Bulk orders above a certain value qualify for free shipping — check the product page for details."
+   ],
+   [
+    "Tracking Your Order",
+    "Once dispatched, you'll receive an AWB (tracking number) via WhatsApp/email. You can track your order in real time at /track using your Order ID (e.g. MPC0001). Live courier status is pulled directly from our shipping partners."
+   ],
+   [
+    "Delivery Failures & Returns",
+    "We are not liable for delays or failed deliveries due to: incorrect or incomplete addresses provided by the customer, public holidays, curfews, natural disasters, or government restrictions, rejection by the recipient, or courier company policies. If an order is returned to us due to failed delivery, re-shipping charges will apply."
+   ],
+   [
+    "Damaged in Transit",
+    "If your order arrives damaged due to transit mishandling, please contact us within 2 hours of delivery with an unboxing video. We will arrange a replacement at no cost. See our Cancellation & Refund Policy for full replacement eligibility details."
+   ]
+  ]
+ }
+}

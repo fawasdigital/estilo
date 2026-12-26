@@ -12,7 +12,7 @@
   var state = { color: COLORS[0], side: "front", logos: { front: null, back: null } };
 
   var css = "" +
-    ".esd-btn{position:fixed;left:16px;bottom:16px;z-index:9998;background:#004CEC;color:#fff;border:0;border-radius:999px;padding:14px 20px;font:700 15px/1 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,76,236,.35);cursor:pointer}" +
+    ".esd-btn{position:fixed;left:16px;bottom:16px;z-index:9998;background:#111214;color:#fff;border:0;border-radius:999px;padding:14px 20px;font:700 15px/1 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,76,236,.35);cursor:pointer}" +
     ".esd-btn:hover{background:#0127BD}" +
     ".esd-inline{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#004CEC;border:2px solid #004CEC;border-radius:16px;padding:14px 24px;font:800 16px/1 system-ui,sans-serif;cursor:pointer}" +
     ".esd-inline:hover{background:#004CEC;color:#fff}" +
@@ -35,7 +35,7 @@
     ".esd-c{width:34px;height:34px;border-radius:50%;border:2px solid #cbd5e1;cursor:pointer;padding:0}" +
     ".esd-c.on{outline:3px solid #004CEC;outline-offset:2px}" +
     ".esd-up{display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed #004CEC;color:#004CEC;border-radius:12px;padding:14px;font-weight:700;cursor:pointer;background:#f8faff}" +
-    ".esd-row{display:flex;gap:10px;align-items:center}" +
+    ".esd-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}" +
     ".esd-row input[type=range]{flex:1}" +
     ".esd-sm{border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:600}" +
     ".esd-act{display:flex;flex-direction:column;gap:10px;margin-top:auto}" +
@@ -45,14 +45,6 @@
   var st = document.createElement("style");
   st.textContent = css;
   document.head.appendChild(st);
-
-  function shade(hex, amt) {
-    var n = parseInt(hex.slice(1), 16);
-    var r = Math.max(0, Math.min(255, (n >> 16) + amt));
-    var g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
-    var b = Math.max(0, Math.min(255, (n & 255) + amt));
-    return "#" + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
-  }
 
   var overlay = document.createElement("div");
   overlay.className = "esd-ov";
@@ -70,7 +62,7 @@
     '<div><h3>Logo on <span class="esd-sn">front</span></h3>' +
     '<label class="esd-up">Upload logo<input type="file" accept="image/*" hidden></label>' +
     '<div class="esd-ctl esd-hide" style="margin-top:12px"><div class="esd-row"><span>Size</span><input class="esd-size" type="range" min="30" max="200" value="80"></div>' +
-    '<div class="esd-row" style="margin-top:8px"><button class="esd-sm esd-center">Centre</button><button class="esd-sm esd-rm">Remove logo</button></div></div></div>' +
+    '<div class="esd-row" style="margin-top:8px"><button class="esd-sm esd-center">Centre</button><button class="esd-sm esd-rm">Remove logo</button><button class="esd-sm esd-bg">Remove background</button></div><div class="esd-note esd-msg" role="status" style="margin-top:8px"></div></div></div>' +
     '<div class="esd-act"><button class="esd-wa">Send design on WhatsApp</button><button class="esd-dl">Download preview</button></div>' +
     '</div></div></div>';
   document.body.appendChild(overlay);
@@ -96,33 +88,46 @@
     sw.appendChild(b);
   });
 
+  // Real shirt photos (white), tinted to the chosen colour.
+  var photos = {}, tinted = {};
+  ["front", "back"].forEach(function (side) {
+    var im = new Image();
+    im.onload = function () { if (overlay.classList.contains("on")) render(); };
+    im.src = "/hero/polo-" + side + ".webp";
+    photos[side] = im;
+    var collar = new Image();
+    collar.onload = im.onload;
+    collar.src = "/hero/polo-collar-" + side + ".webp";
+    photos[side + "Collar"] = collar;
+  });
+
   function shirt(side) {
-    var c = state.color[1];
-    var dark = shade(c, -28);
-    var light = shade(c, 22);
-    var collarFill = c === "#FFFFFF" ? "#e5e7eb" : dark;
-    var stroke = c === "#FFFFFF" ? "#cbd5e1" : shade(c, -45);
-    var body =
-      '<path d="M140 40 L70 70 L20 170 L75 195 L100 155 L100 400 L300 400 L300 155 L325 195 L380 170 L330 70 L260 40 Z" fill="' + c + '" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round"/>' +
-      '<path d="M20 170 L75 195 L100 155" fill="' + dark + '" fill-opacity=".25"/><path d="M380 170 L325 195 L300 155" fill="' + dark + '" fill-opacity=".25"/>';
-    var neck;
-    if (side === "front") {
-      neck =
-        '<path d="M140 40 Q200 95 260 40 L250 28 Q200 62 150 28 Z" fill="' + collarFill + '" stroke="' + stroke + '" stroke-width="2"/>' +
-        '<path d="M150 28 L168 78 L200 96 L168 62 Z" fill="' + collarFill + '" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round"/>' +
-        '<path d="M250 28 L232 78 L200 96 L232 62 Z" fill="' + collarFill + '" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round"/>' +
-        '<line x1="200" y1="96" x2="200" y2="170" stroke="' + stroke + '" stroke-width="2"/>' +
-        '<circle cx="200" cy="116" r="4" fill="' + light + '" stroke="' + stroke + '"/><circle cx="200" cy="146" r="4" fill="' + light + '" stroke="' + stroke + '"/>';
-    } else {
-      neck =
-        '<path d="M140 40 Q200 62 260 40 L250 28 Q200 46 150 28 Z" fill="' + collarFill + '" stroke="' + stroke + '" stroke-width="2"/>' +
-        '<path d="M150 28 Q200 46 250 28" fill="none" stroke="' + stroke + '" stroke-width="1.5"/>';
+    var hex = state.color[1], key = side + hex, im = photos[side];
+    var collar = photos[side + "Collar"];
+    if (!im.complete || !im.naturalWidth || !collar.complete || !collar.naturalWidth) return "";
+    if (!tinted[key]) {
+      var c = document.createElement("canvas");
+      c.width = im.naturalWidth; c.height = im.naturalHeight;
+      var x = c.getContext("2d");
+      x.drawImage(im, 0, 0);
+      x.drawImage(collar, 0, 0, c.width, c.height); // collar and cuffs are a separate layer
+      if (hex !== "#FFFFFF") {
+        var n = parseInt(hex.slice(1), 16), rgb = [n >> 16, (n >> 8) & 255, n & 255];
+        var img = x.getImageData(0, 0, c.width, c.height), d = img.data;
+        for (var i = 0; i < d.length; i += 4) {
+          var k = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 238;
+          var lift = (k - 0.9) * 70; // keeps folds visible on dark colours
+          for (var j = 0; j < 3; j++) d[i + j] = rgb[j] * k + lift;
+        }
+        x.putImageData(img, 0, 0);
+      }
+      tinted[key] = c.toDataURL("image/png");
     }
-    return body + neck;
+    return '<image href="' + tinted[key] + '" x="0" y="20" width="400" height="400" style="pointer-events:none"/>';
   }
 
   // Print guide rectangles per side [x, y, w, h]
-  var GUIDE = { front: [212, 110, 62, 62], back: [135, 90, 130, 150] };
+  var GUIDE = { front: [224, 138, 62, 62], back: [140, 112, 120, 140] };
 
   function render() {
     var side = state.side;
@@ -138,6 +143,7 @@
     overlay.querySelector(".esd-sn").textContent = side;
     ctl.classList.toggle("esd-hide", !L);
     if (L) size.value = L.w;
+    overlay.querySelector(".esd-bg").textContent = L && L.orig ? "Restore background" : "Remove background";
   }
 
   [].forEach.call(overlay.querySelectorAll(".esd-tab"), function (t) {
@@ -149,6 +155,7 @@
   });
 
   file.addEventListener("change", function () {
+    overlay.querySelector(".esd-msg").textContent = "";
     var f = file.files && file.files[0];
     if (!f) return;
     var rd = new FileReader();
@@ -188,6 +195,65 @@
   overlay.querySelector(".esd-rm").addEventListener("click", function () {
     state.logos[state.side] = null;
     render();
+  });
+
+  // Remove a plain background: clear pixels that match the edge colour and touch the edge.
+  function cutBackground(img) {
+    var scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    var w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+    var c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    var x = c.getContext("2d");
+    x.drawImage(img, 0, 0, w, h);
+    var data = x.getImageData(0, 0, w, h), d = data.data;
+    var edge = [];
+    for (var u = 0; u < w; u++) edge.push(u, (h - 1) * w + u);
+    for (var v = 0; v < h; v++) edge.push(v * w, v * w + w - 1);
+    var solid = edge.filter(function (p) { return d[p * 4 + 3] > 200; });
+    if (solid.length < edge.length / 2) return null; // already transparent
+    var bg = [0, 1, 2].map(function (k) {
+      var list = solid.map(function (p) { return d[p * 4 + k]; }).sort(function (a, b) { return a - b; });
+      return list[list.length >> 1];
+    });
+    function dist(p) {
+      return Math.max(Math.abs(d[p * 4] - bg[0]), Math.abs(d[p * 4 + 1] - bg[1]), Math.abs(d[p * 4 + 2] - bg[2]));
+    }
+    var seen = new Uint8Array(w * h), stack = [], cleared = 0;
+    function visit(p) {
+      if (seen[p]) return;
+      seen[p] = 1;
+      var diff = dist(p);
+      if (diff <= 40) { d[p * 4 + 3] = 0; cleared++; stack.push(p); }
+      else if (diff <= 90) d[p * 4 + 3] = Math.round(d[p * 4 + 3] * (diff - 40) / 50); // soft edge
+    }
+    edge.forEach(visit);
+    while (stack.length) {
+      var p = stack.pop(), px = p % w;
+      if (px > 0) visit(p - 1);
+      if (px < w - 1) visit(p + 1);
+      if (p >= w) visit(p - w);
+      if (p < w * (h - 1)) visit(p + w);
+    }
+    if (!cleared || cleared === w * h) return null;
+    x.putImageData(data, 0, 0);
+    return c.toDataURL("image/png");
+  }
+
+  var msg = overlay.querySelector(".esd-msg");
+  overlay.querySelector(".esd-bg").addEventListener("click", function () {
+    var L = state.logos[state.side];
+    if (!L) return;
+    msg.textContent = "";
+    if (L.orig) { L.src = L.orig; L.orig = null; render(); return; }
+    var img = new Image();
+    img.onload = function () {
+      var out = cutBackground(img);
+      if (!out) { msg.textContent = "No plain background found on this logo."; return; }
+      L.orig = L.src;
+      L.src = out;
+      render();
+    };
+    img.src = L.src;
   });
 
   // Drag the logo

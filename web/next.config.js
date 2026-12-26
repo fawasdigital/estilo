@@ -12,6 +12,9 @@ module.exports = {
     return {
       beforeFiles: [
         { source: "/", destination: "/index.html" },
+        // Courier status lookup, proxied so the tracking page stays on our own domain.
+        { source: "/api/track", destination: "https://erp.gokulamspeedandsafe.com/online/getconsignmentstatus" },
+        { source: "/api/consignee", destination: "https://erp.gokulamspeedandsafe.com/online/getconsignordetails" },
         ...pages.map((p) => ({ source: `/${p}`, destination: `/${p}/index.html` })),
         ...productSlugs.map((s) => ({ source: `/products/${s}`, destination: `/products/${s}/index.html` })),
       ],

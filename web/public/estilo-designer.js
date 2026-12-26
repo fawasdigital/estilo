@@ -8,6 +8,7 @@
   var STORE = "https://zphbyomezpwsczpcofjb.supabase.co/storage/v1/object/";
   var KEY = "sb_publishable_EjydrElykSSL-AyUuziwsw_oZ6Vo5IN";
   var MIN = 5;
+  var MAX = 25 * 1024 * 1024;
   var COLORS = [
     ["Royal Blue", "#004CEC"], ["Navy Blue", "#0B1F6B"], ["Red", "#E10600"], ["Maroon", "#7A1F2B"],
     ["Black", "#111111"], ["White", "#FFFFFF"], ["Dark Grey", "#4B5563"], ["Yellow", "#F5C400"],
@@ -198,6 +199,8 @@
     overlay.querySelector(".esd-msg").textContent = "";
     var f = file.files && file.files[0];
     if (!f) return;
+    overlay.querySelector(".esd-status").textContent = "";
+    if (f.size > MAX) { file.value = ""; overlay.querySelector(".esd-msg").textContent = "This file is over 25 MB. Please choose a smaller one, or send it in WhatsApp as a document."; return; }
     var rd = new FileReader();
     rd.onload = function () {
       var im = new Image();
@@ -205,7 +208,7 @@
         var g = GUIDE[state.side];
         var w = Math.min(g[2], 90);
         var h = w * (im.naturalHeight / im.naturalWidth);
-        state.logos[state.side] = { src: rd.result, ratio: im.naturalHeight / im.naturalWidth, w: w, h: h, x: g[0] + (g[2] - w) / 2, y: g[1] + (g[3] - h) / 2 };
+        state.logos[state.side] = { file: f, src: rd.result, ratio: im.naturalHeight / im.naturalWidth, w: w, h: h, x: g[0] + (g[2] - w) / 2, y: g[1] + (g[3] - h) / 2 };
         file.value = "";
         render();
       };
@@ -239,7 +242,7 @@
 
   // Remove a plain background: clear pixels that match the edge colour and touch the edge.
   function cutBackground(img) {
-    var scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    var scale = Math.min(1, Math.sqrt(16e6 / (img.naturalWidth * img.naturalHeight))); // phones cap canvases near 16 MP
     var w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
@@ -356,45 +359,27 @@
   // Front and back of every ordered colour on one sheet, one colour per row.
   function sheet(colors, done) {
     var keep = state.color, c = document.createElement("canvas"), x = c.getContext("2d"), i = 0;
-    c.width = 800; c.height = 440 * colors.length;
+    var k = Math.min(1, Math.sqrt(16e6 / (1600 * 880 * colors.length)));
+    c.width = Math.floor(1600 * k); c.height = Math.floor(880 * colors.length * k);
+    x.scale(k, k);
     (function next() {
       if (i === colors.length) { state.color = keep; render(); return done(c); }
       state.color = colors[i];
       snapshot("front", function (f) {
         snapshot("back", function (b) {
-          x.drawImage(f, 0, i * 440, 400, 440);
-          x.drawImage(b, 400, i * 440, 400, 440);
-          x.fillStyle = "#111"; x.font = "bold 18px sans-serif";
-          x.fillText(colors[i][0] + " - " + state.qty[colors[i][0]] + " pcs", 14, i * 440 + 28);
+          x.drawImage(f, 0, i * 880);
+          x.drawImage(b, 800, i * 880);
+          x.fillStyle = "#111"; x.font = "bold 36px sans-serif";
+          x.fillText(colors[i][0] + " - " + state.qty[colors[i][0]] + " pcs", 28, i * 880 + 56);
           i++; next();
         });
       });
     })();
   }
 
-  function toBlob(canvas, type) {
+  function toBlob(canvas) {
     return new Promise(function (ok, no) {
-      canvas.toBlob(function (b) { b ? ok(b) : no(new Error("image")); }, type, 0.9);
-    });
-  }
-
-  // The logo as the customer uploaded it, turned into PNG only when the store would reject it.
-  function logoBlob(src) {
-    return fetch(src).then(function (r) { return r.blob(); }).then(function (b) {
-      if (/^image\/(png|jpeg|webp)$/.test(b.type) && b.size <= 5e6) return b;
-      return new Promise(function (ok, no) {
-        var im = new Image();
-        im.onload = function () {
-          var w = im.naturalWidth || 1000, h = im.naturalHeight || 1000, s = Math.min(1, 2000 / Math.max(w, h));
-          if (b.type === "image/svg+xml") s = 2000 / Math.max(w, h);
-          var c = document.createElement("canvas");
-          c.width = Math.round(w * s); c.height = Math.round(h * s);
-          c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-          toBlob(c, "image/png").then(ok, no);
-        };
-        im.onerror = no;
-        im.src = src;
-      });
+      canvas.toBlob(function (b) { b ? ok(b) : no(new Error("image")); }, "image/png");
     });
   }
 
@@ -437,13 +422,20 @@
     status.textContent = "Saving your design\u2026";
     var id = Date.now().toString(36) + "-" + Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(8)), function (n) { return (n + 256).toString(16).slice(1); }).join("");
     sheet(ordered(), function (canvas) {
-      var jobs = [toBlob(canvas, "image/jpeg").then(function (b) { return upload(id + "/design.jpg", b); })
+      var jobs = [toBlob(canvas).then(function (b) { return upload(id + "/design.png", b); })
         .then(function (u) { return "Design: " + u; })];
       ["front", "back"].forEach(function (side) {
         var L = state.logos[side];
         if (!L) return;
-        jobs.push(logoBlob(L.src).then(function (b) { return upload(id + "/logo-" + side + "." + b.type.split("/")[1], b); })
-          .then(function (u) { return (side === "front" ? "Front" : "Back") + " logo file: " + u; }));
+        var name = side === "front" ? "Front" : "Back";
+        var ext = (/\.([a-z0-9]+)$/i.exec(L.file.name) || [0, "png"])[1].toLowerCase();
+        // The customer's own file, byte for byte: no resizing or re-compression.
+        jobs.push(upload(id + "/logo-" + side + "." + ext, L.file).then(function (u) { return name + " logo (original): " + u; }));
+        if (L.orig) {
+          jobs.push(fetch(L.src).then(function (r) { return r.blob(); })
+            .then(function (b) { return upload(id + "/logo-" + side + "-no-background.png", b); })
+            .then(function (u) { return name + " logo (background removed): " + u; }));
+        }
       });
       Promise.all(jobs).then(function (links) {
         status.textContent = "Design saved. Press send in WhatsApp.";

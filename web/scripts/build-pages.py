@@ -5,7 +5,9 @@ from html import escape as e
 WEB = pathlib.Path(__file__).resolve().parent.parent
 PRODUCTS = json.loads((WEB / "scripts/products.json").read_text())
 PHONE, PHONE2 = "919400213500", "919400674005"
-COLOURS = [("Red","#E10600"),("Dark Grey","#4B5563"),("Navy Blue","#0B1F6B"),("White","#FFFFFF"),("Maroon","#7A1F2B"),("Peacock Green","#0F7A45"),("Yellow","#F5C400"),("Black","#111111"),("Ice Green","#7ED9C3"),("Royal Blue","#004CEC"),("Olive Green","#4A5220"),("Violet","#6D28D9")]
+COLOURS = json.loads((WEB / "scripts/colours.json").read_text())
+# Background and text colour of each product tile
+TILES = {"mars-polo": ("#0A3BB5", "#fff"), "mars-contrast": ("#C81A12", "#fff"), "full-sleeve": ("#A9B0BA", "#0B1230"), "saleena": ("#F5C400", "#0B1230")}
 
 def wa(msg="Hi Estilo, I would like a quote for custom polo / t-shirts."):
     return f"https://wa.me/{PHONE}?text=" + urllib.parse.quote(msg)
@@ -15,30 +17,42 @@ def quote(label="Get a quote", cls="btn line", msg=None):
 
 DESIGN = '<button type="button" class="btn" data-design>Design your T-shirt</button>'
 
-def page(path, title, desc, body, scripts=""):
+def page(path, title, desc, body, scripts="", cls="", full=False):
     out = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}">
-<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/estilo.css"><script src="/estilo-designer.js" defer></script></head><body>
+<link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap"><link rel="stylesheet" href="/estilo.css"><script src="/estilo-designer.js" defer></script><script src="/estilo-ui.js" defer></script></head><body class="{cls}">
 <header><div class="wrap"><a class="logo" href="/">Estilo</a>
 <nav class="nav"><a class="keep" href="/products">Products</a><a href="/about">About</a><a href="/contact">Contact</a><a href="/track">Track order</a></nav>
-{quote("WhatsApp", "btn sm")}</div></header>
-<main class="wrap">{body}</main>
+{quote("Get a quote", "btn sm")}<button class="burger" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i></button></div></header>
+<main class="{"" if full else "wrap"}">{body}</main>
 <footer><div class="wrap foot">
 <div><strong>Estilo Apparels</strong>Makkaraparamba, Malappuram.<br>Custom printed apparel, made in India.</div>
 <div><strong>Contact</strong><a href="tel:+{PHONE}">+91 94002 13500</a><a href="tel:+{PHONE2}">+91 94006 74005</a><a href="{wa()}" target="_blank" rel="noopener">WhatsApp</a></div>
+<div><strong>Explore</strong><a href="/products">Products</a><a href="/about">About</a><a href="/track">Track order</a><a href="{INSTA_PROFILE}" target="_blank" rel="noopener">Instagram</a></div>
 <div><strong>Policies</strong><a href="/privacy-policy">Privacy</a><a href="/refund-policy">Cancellation &amp; refund</a><a href="/terms">Terms</a><a href="/shipping-policy">Shipping</a></div>
-</div></footer>{scripts}</body></html>
+</div></footer>
+<div class="dock">{DESIGN}{quote("WhatsApp quote")}</div>{scripts}</body></html>
 """
     f = WEB / "public" / path
     f.write_text(out)
 
-def cards(skip=None):
-    return '<div class="grid">' + "".join(
-        f'<a class="card" href="/products/{p["slug"]}"><div class="shot"><img src="/estilo/{p["img"]}.jpg" alt="{e(p["name"])}" loading="lazy"></div>'
-        f'<h3>{e(p["name"])}</h3><p>{e(p["spec"])}</p></a>' for p in PRODUCTS if p["slug"] != skip) + "</div>"
+# Colour each product page opens on
+START = {"mars-polo": "royal-blue", "mars-contrast": "navy-blue", "full-sleeve": "dark-grey", "saleena": "black"}
 
-CTA = f'<section class="cta"><h2>Ready to brand your team?</h2><p>Send us your logo and quantity. Minimum 5 pieces.</p><div class="row">{DESIGN}{quote()}</div></section>'
+def cards(skip=None):
+    out = ""
+    for p in PRODUCTS:
+        if p["slug"] == skip: continue
+        bg, ink = TILES[p["img"]]
+        out += (f'<a class="tile" style="--field:{bg};--on:{ink}" href="/products/{p["slug"]}"><div><h3>{e(p["name"])}</h3><p>{e(p["spec"])}</p></div>'
+                f'<img src="/estilo/cut/{p["img"]}.webp" alt="{e(p["name"])}, {e(p["spec"])}" loading="lazy"></a>')
+    return f'<div class="tiles{" three" if skip else ""}">{out}</div>'
+
+def dots(default="Royal Blue"):
+    return "".join(f'<button type="button" data-color="{c["hex"]}" data-name="{c["name"]}" data-slug="{c["slug"]}" data-field="{c["field"]}" data-on="{c["ink"]}" style="background:{c["hex"]}" title="{c["name"]}" aria-label="{c["name"]}"{" class=is-selected" if c["name"] == default else ""}></button>' for c in COLOURS)
+
+CTA = f'<section class="cta"><h2>Ready to brand your team?</h2><div><p>Send us your logo and quantity. Minimum 5 pieces.</p><div class="row">{DESIGN}{quote()}</div></div></section>'
 
 # Paste three Instagram reel/post links here, e.g. "https://www.instagram.com/reel/ABC123/"
 INSTAGRAM = ["https://www.instagram.com/reel/DdLnHZmTvwR/", "https://www.instagram.com/reel/DfCa7B7imud/", "https://www.instagram.com/reel/De369EMzf6b/"]
@@ -50,42 +64,77 @@ def reel(url):
         return f'<div class="reel"><iframe src="{e(src)}" title="Estilo video on Instagram" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>'
     return f'<a class="reel empty" href="{INSTA_PROFILE}" target="_blank" rel="noopener"><span>▶</span>Watch on Instagram</a>'
 
-REELS = f'<section class="block"><div class="head"><h2>On Instagram</h2><a href="{INSTA_PROFILE}" target="_blank" rel="noopener">@estilo.apparels</a></div><div class="reels">{"".join(map(reel, INSTAGRAM))}</div></section>'
+REELS = f'<section class="wrap block"><div class="head"><h2>On Instagram</h2><a href="{INSTA_PROFILE}" target="_blank" rel="noopener">@estilo.apparels</a></div><div class="reels">{"".join(map(reel, INSTAGRAM))}</div></section>'
+
+FAQ = [("What is the minimum order?", "5 pieces."),
+       ("How soon do you dispatch?", "In 48–72 hours. We deliver across India."),
+       ("How is my logo printed?", "With DTF printing, in unlimited colours, on the front or back."),
+       ("How do I pay?", "Partial COD is available, so you can pay the balance later."),
+       ("Which sizes are available?", "Each product page has its own size chart in inches."),
+       ("Will the colour match exactly?", "Shade can vary by 5% to 20% from what you see on screen.")]
+faq = "".join(f"<details><summary>{q}</summary><p>{x}</p></details>" for q, x in FAQ)
+SHORT = {"mars-polo": "Mars Polo", "mars-contrast": "Mars Polo, contrast collar", "full-sleeve": "Full Sleeve Pocket Polo", "saleena": "Saleena Round Neck"}
+picks = "".join(f'<option value="{e(p["name"])} – {e(p["spec"])}">{SHORT[p["img"]]}</option>' for p in PRODUCTS)
+spectrum = "".join(f'<a href="/products/estilo-mars-polo?colour={c["slug"]}" style="--field:{c["field"]};--on:{c["ink"]}"><span>{c["name"]}</span><img src="/estilo/cut/mars-polo-{c["slug"]}.webp" alt="Mars Polo in {c["name"]}" loading="lazy"></a>' for c in COLOURS)
 
 home = f"""
-<section class="hero"><div><p class="eyebrow">Custom apparel · Made in India</p><h1>Polos your team will actually wear.</h1>
-<p class="lead">Printed with your logo for companies, events and teams. Choose a colour, place your logo and send it to us.</p>
+<section class="hero"><div class="hero-copy"><h1>Polos your team will actually wear.</h1>
+<p>Printed with your logo for companies, events and teams. Pick your style, add your logo and send it to us.</p>
 <div class="row">{DESIGN}{quote()}</div></div>
-<div class="shot"><img src="/estilo/mars-polo.jpg" alt="Royal blue Mars Polo with a printed chest logo"></div></section>
-<div class="facts"><div><b>5 pieces</b>Minimum order</div><div><b>48–72 hrs</b>Dispatch</div><div><b>Partial COD</b>Pay the balance later</div><div><b>Pan India</b>Delivery</div></div>
-<section class="block"><div class="head"><h2>Our polos &amp; tees</h2><a href="/products">View all</a></div>{cards()}</section>
-<section class="block"><div class="head"><h2>How it works</h2></div><div class="steps">
-<div><span>01</span><h3>Design</h3><p>Pick a colour and upload your logo on the front or back.</p></div>
-<div><span>02</span><h3>Confirm</h3><p>Send it on WhatsApp with your sizes and quantity. We reply with a quote.</p></div>
-<div><span>03</span><h3>Receive</h3><p>We print and dispatch, with delivery across India.</p></div></div></section>
+<div class="hero-shirt"><img src="/estilo/cut/mars-polo-royal-blue.webp" alt="Mars Polo with a printed chest logo" fetchpriority="high"></div></section>
+<section class="wrap statement"><p>Estilo makes custom polos and T-shirts for companies, events and teams. In over 5 years we have delivered more than 3 lakh pieces to 2,000+ customers across India.</p>
+<dl><div><dt>Minimum order</dt><dd>5 pieces</dd></div><div><dt>Dispatch</dt><dd>48–72 hrs</dd></div><div><dt>Payment</dt><dd>Partial COD</dd></div><div><dt>Delivery</dt><dd>Pan India</dd></div></dl></section>
+<section class="wrap"><div class="head"><h2>Four styles to print on</h2><a href="/products">All products</a></div>{cards()}</section>
+<section class="wrap ask"><form id="builder" class="order"><h2>Quick quote</h2>
+<label class="pick">Product<select name="product">{picks}</select></label>
+<fieldset><legend>Print side</legend><div class="sides"><label><input type="radio" name="side" value="Front" checked><span>Front</span></label><label><input type="radio" name="side" value="Back"><span>Back</span></label><label><input type="radio" name="side" value="Front and back"><span>Both</span></label></div></fieldset>
+<fieldset><legend>Quantity</legend><div class="count"><button type="button" data-step="-5" aria-label="5 fewer">−</button><input name="quantity" type="number" min="5" value="25" inputmode="numeric" aria-label="Quantity" required><button type="button" data-step="5" aria-label="5 more">+</button></div></fieldset>
+<button class="btn" type="submit" data-phone="{PHONE}">Send on WhatsApp</button></form></section>
+<section class="block"><div class="wrap head"><h2>Twelve colours, ready for your logo</h2><a href="/products/estilo-mars-polo">See the Mars Polo</a></div><div class="spectrum">{spectrum}</div></section>
+<section class="wrap block print"><div class="print-stage"><figure><div><img src="/hero/polo-front.webp" alt="" loading="lazy"><img src="/hero/polo-collar-front.webp" alt="" loading="lazy"><i class="chest">Your logo</i></div><figcaption>Front</figcaption></figure><figure><div><img src="/hero/polo-back.webp" alt="" loading="lazy"><img src="/hero/polo-collar-back.webp" alt="" loading="lazy"><i class="back">Your logo</i></div><figcaption>Back</figcaption></figure></div>
+<div><h2>See it before you order it</h2><ol><li><h3>Design</h3><p>Pick a colour and upload your logo on the front or back.</p></li><li><h3>Confirm</h3><p>Send it on WhatsApp with your sizes and quantity. We reply with a quote.</p></li><li><h3>Receive</h3><p>We print and dispatch, with delivery across India.</p></li></ol>{DESIGN}</div></section>
 {REELS}
-{CTA}"""
-page("index.html", "Estilo – Custom polos and T-shirts for teams", "Custom printed polos and T-shirts for companies, events and teams.", home)
+<section class="wrap block faq"><h2>Before you order</h2><div>{faq}</div></section>"""
+page("index.html", "Estilo – Custom polos and T-shirts for teams", "Custom printed polos and T-shirts for companies, events and teams.", home, cls="home", full=True)
 
+# Filter group and fabric weight shown on each products card
+KIND = {"mars-polo": ("polo", "Polo", "200 GSM"), "mars-contrast": ("polo", "Contrast collar", "200 GSM"), "full-sleeve": ("polo", "Full sleeve", "200 GSM"), "saleena": ("round", "Round neck", "160 GSM")}
+
+def item(p):
+    img, url = p["img"], f'/products/{p["slug"]}'
+    group, badge, gsm = KIND[img]
+    first = next(c for c in COLOURS if c["slug"] == START[img])
+    sw = "".join(f'<button type="button" style="background:{c["hex"]}" data-slug="{c["slug"]}" data-name="{c["name"]}" title="{c["name"]}" aria-label="{e(p["name"])} in {c["name"]}" aria-pressed="{str(c is first).lower()}"></button>' for c in COLOURS)
+    sizes = f'{p["sizes"][0][0]}–{p["sizes"][-1][0]}'
+    msg = "Hi Estilo, I would like a quote for " + p["name"] + "."
+    return (f'<article class="item" data-kind="{group}" data-img="{img}"><a class="shot" href="{url}?colour={first["slug"]}"><em>{badge}</em>'
+            f'<img src="/estilo/cut/{img}-{first["slug"]}.webp" alt="{e(p["name"])} in {first["name"]}"></a>'
+            f'<div class="meta"><h2><a href="{url}">{e(p["name"])}</a></h2><p>{e(p["spec"])}</p>'
+            f'<ul><li>{gsm}</li><li>Sizes {sizes}</li></ul>'
+            f'<p class="shade">Colour: <b>{first["name"]}</b></p><div class="sw">{sw}</div>'
+            f'<div class="acts"><a class="btn sm" href="{url}?colour={first["slug"]}">View details</a>{quote("WhatsApp", "btn line sm", msg)}</div></div></article>')
+
+tabs = "".join(f'<button type="button" data-filter="{k}" aria-pressed="{str(k == "all").lower()}">{t} <span>{sum(1 for p in PRODUCTS if k in ("all", KIND[p["img"]][0]))}</span></button>' for k, t in [("all", "All"), ("polo", "Polos"), ("round", "Round neck")])
 page("products/index.html", "Products | Estilo", "Estilo polos and round neck T-shirts.",
-     f'<section class="block"><p class="eyebrow">{len(PRODUCTS)} styles</p><div class="head"><h1>Products</h1></div>{cards()}</section>{CTA}')
+     f'''<section class="intro"><h1>Products</h1><p class="lead">Pick a style and preview it in {len(COLOURS)} colours. Your logo is printed from 5 pieces.</p></section>
+<div class="bar"><div class="tabs" role="group" aria-label="Filter by style">{tabs}</div><p>Dispatch in 48–72 hrs · Pan India delivery</p></div>
+<div class="shop">{"".join(map(item, PRODUCTS))}</div>{CTA}''', cls="catalog")
 
 for p in PRODUCTS:
     cut = next((i for i, b in enumerate(p["bullets"]) if b.startswith("Suitable for all")), len(p["bullets"]))
-    dots = "".join(f'<button type="button" data-color="{h}" data-name="{n}" style="background:{h}" title="{n}" aria-label="{n}"></button>' for n, h in COLOURS)
     rows = "".join("<tr>" + "".join(f"<td>{e(c)}</td>" for c in r) + "</tr>" for r in p["sizes"])
+    start = next(c for c in COLOURS if c["slug"] == START[p["img"]])
     body = f"""
-<div class="crumbs"><a href="/">Home</a> / <a href="/products">Products</a> / {e(p["name"])}</div>
-<div class="pdp"><div class="stage"><div class="shot"><img id="estilo-photo" src="/estilo/{p["img"]}.jpg" alt="{e(p["name"])}"><canvas id="estilo-mockup" role="img"></canvas></div></div>
-<div><p class="eyebrow">{e(p["spec"])}</p><h1>{e(p["name"])}</h1><p class="lead">{e(p["desc"])}</p>
-<p class="colour">Colour: <span id="estilo-color-label">Royal Blue</span></p><div class="estilo-dots estilo-picker" data-default="#004CEC">{dots}</div>
+<div class="pdp" data-stage style="--field:{start["field"]};--on:{start["ink"]}"><div class="stage" data-shirt="{p["img"]}" data-name="{e(p["name"])}"><img src="/estilo/cut/{p["img"]}-{start["slug"]}.webp" alt="{e(p["name"])} in {start["name"]}" fetchpriority="high"></div>
+<div class="info"><div class="crumbs"><a href="/products">Products</a> / {e(p["name"])}</div><h1>{e(p["name"])}</h1><p class="spec">{e(p["spec"])}</p><p class="lead">{e(p["desc"])}</p>
+<p class="colour">Colour: <b data-label aria-live="polite">{start["name"]}</b></p><div class="estilo-dots">{dots(start["name"])}</div>
+<div class="row">{DESIGN}{quote("Request a quote", msg=f"Hi Estilo, I would like a quote for {p['name']}.")}</div>
 <ul>{"".join(f"<li>{e(b)}</li>" for b in p["bullets"][:cut])}<li>DTF printing for your logo, in unlimited colours</li></ul>
-<div class="row">{DESIGN}{quote("Request a quote", msg=f"Hi Estilo, I would like a quote for {p['name']}.")}<a class="btn line" href="tel:+{PHONE}">Call Estilo</a></div>
-<p class="note">The logo on the photo is a sample print. Shade can vary by 5% to 20%.</p></div></div>
-<section class="block"><div class="head"><h2>Size chart</h2></div><p class="note">Measurements in inches.</p>
-<table><thead><tr><th>Size</th><th>Full chest</th><th>Half chest</th><th>Height</th></tr></thead><tbody>{rows}</tbody></table></section>
-<section class="block"><div class="head"><h2>More styles</h2></div>{cards(skip=p["slug"])}</section>"""
-    page(f'products/{p["slug"]}/index.html', f'{p["name"]} | {p["spec"]} | Estilo', p["desc"], body, '<script src="/estilo/mockup.js" defer></script>')
+<p class="note">The logo on the photo is a sample print. Shade can vary by 5% to 20%. Questions? <a class="link" href="tel:+{PHONE}">Call Estilo</a></p></div></div>
+<div class="wrap"><section class="block sizes"><div><h2>Size chart</h2><p class="note">Measurements in inches.</p></div>
+<div class="scroll"><table><thead><tr><th>Size</th><th>Full chest</th><th>Half chest</th><th>Height</th></tr></thead><tbody>{rows}</tbody></table></div></section>
+<section class="block"><div class="head"><h2>Other styles</h2><a href="/products">All products</a></div>{cards(skip=p["slug"])}</section></div>"""
+    page(f'products/{p["slug"]}/index.html', f'{p["name"]} | {p["spec"]} | Estilo', p["desc"], body, cls="product", full=True)
 
 # ---- Remaining pages ----
 SUPABASE_URL = "https://zphbyomezpwsczpcofjb.supabase.co"
@@ -93,10 +142,9 @@ SUPABASE_KEY = "sb_publishable_EjydrElykSSL-AyUuziwsw_oZ6Vo5IN"  # publishable k
 CALL = f'<a class="btn line" href="tel:+{PHONE}">Call Estilo</a>'
 
 def intro(eyebrow, title, lead=""):
-    return f'<section class="intro"><p class="eyebrow">{eyebrow}</p><h1>{title}</h1>' + (f'<p class="lead">{lead}</p>' if lead else "") + "</section>"
+    return f'<section class="intro"><h1>{title}</h1>' + (f'<p class="lead">{lead}</p>' if lead else "") + "</section>"
 
 about = intro("About", "Your Trusted Custom Apparel Partner in South India", "Over 5 years of experience. 2,000+ customers served. 3 Lakh+ products delivered. ESTILO brings quality custom apparel, reliable manufacturing, and competitive pricing to businesses across India.") + f"""
-<p class="tags">5+ Years of Experience | Bulk Order Specialists | Pan India Delivery | Special Bulk Pricing</p>
 <div class="facts"><div><b>2,000+</b><strong>Customers Served</strong><br>Businesses, brands &amp; organizations</div><div><b>3 Lakh+</b><strong>Products Delivered</strong><br>Quality apparel across India</div><div><b>5+</b><strong>Years of Experience</strong><br>Expertise in custom apparel</div><div><b>Pan India</b><strong>Delivery Available</strong><br>Serving businesses across India</div></div>
 <section class="block story"><h2>Our Story</h2>
 <p>ESTILO was built with a passion for quality clothing and custom apparel. With over 5 years of industry experience, we have helped more than 2,000 customers bring their clothing ideas to life through reliable products and professional service.</p>

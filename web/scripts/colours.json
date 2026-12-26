@@ -1,0 +1,14 @@
+[
+ {"name":"Royal Blue","slug":"royal-blue","hex":"#004CEC","field":"#0A3BB5","ink":"#fff"},
+ {"name":"Navy Blue","slug":"navy-blue","hex":"#0B1F6B","field":"#223A8C","ink":"#fff"},
+ {"name":"Black","slug":"black","hex":"#111111","field":"#3A3D42","ink":"#fff"},
+ {"name":"Dark Grey","slug":"dark-grey","hex":"#4B5563","field":"#6C7684","ink":"#fff"},
+ {"name":"White","slug":"white","hex":"#FFFFFF","field":"#C9CED6","ink":"#0B1230"},
+ {"name":"Ice Green","slug":"ice-green","hex":"#7ED9C3","field":"#A9E6D7","ink":"#0B1230"},
+ {"name":"Peacock Green","slug":"peacock-green","hex":"#0F7A45","field":"#0A5C34","ink":"#fff"},
+ {"name":"Olive Green","slug":"olive-green","hex":"#4A5220","field":"#687039","ink":"#fff"},
+ {"name":"Yellow","slug":"yellow","hex":"#F5C400","field":"#FFD84A","ink":"#0B1230"},
+ {"name":"Red","slug":"red","hex":"#E10600","field":"#B00904","ink":"#fff"},
+ {"name":"Maroon","slug":"maroon","hex":"#7A1F2B","field":"#97394A","ink":"#fff"},
+ {"name":"Violet","slug":"violet","hex":"#6D28D9","field":"#541CAD","ink":"#fff"}
+]

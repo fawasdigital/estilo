@@ -343,20 +343,12 @@ LFAQ = [("Where can I get custom T-shirts printed in Kerala?", "Estilo Apparels 
 grid = lambda rows, tag="ul": f"<{tag} class=\"points\">" + "".join(f"<li><h3>{h}</h3><p>{t}</p></li>" for h, t in rows) + f"</{tag}>"
 reviews = "".join(f"<figure><blockquote>{e(q)}</blockquote><figcaption><b>{e(n)}</b>{e(w)}</figcaption></figure>" for q, n, w in REVIEWS)
 size_head = "<tr><th>Size</th><th>Full chest</th><th>Half chest</th><th>Height</th></tr>"
-HERO_NAME = {**SHORT, "mars-contrast": "Mars Contrast Polo"}
-FRONT = {k: f"/hero/front-{k}.webp" for k in SHORT}
-FRONT["mars-polo"] = "/landing/mars-royal.webp"
-stand = ""
-for i, p in enumerate(PRODUCTS):
-    k, on = p["img"], " on" if i == 0 else ""
-    alt = HERO_NAME[k] + " with a printed logo, " + p["spec"]
-    load = 'fetchpriority="high"' if i == 0 else ""
-    stand += f'<a class="{k}{on}" href="/products/{p["slug"]}">{pic(FRONT[k], alt, 960, 960, load)}<i aria-hidden="true">YOUR LOGO</i></a>'
+SHIRTS = '<img class="trio" src="/hero/kerala-shirts.webp" srcset="/hero/kerala-shirts-720.webp 720w, /hero/kerala-shirts.webp 1120w" sizes="(max-width:760px) 96vw, 54vw" alt="Navy polo, red round neck T-shirt and black polo with red collar, each with a company logo on the chest" width="1120" height="656" fetchpriority="high">'
 landing = f"""
 <section class="lp-hero"><div class="wrap"><div class="pitch"><h1>Custom <span class="nb">T-shirt</span> printing <span class="nb">in Kerala</span></h1>
 <p>Premium polos and T-shirts with your logo, for companies, teams and events. Start from 5 pieces.</p>
-{acts(quote("WhatsApp us", "btn"), CALL)}</div>
-<div class="show" data-show><div class="stand">{stand}</div></div></div></section>
+{acts(quote("Get a quote", "btn"), quote("WhatsApp now", "btn line"))}</div>
+{SHIRTS}</div></section>
 <div class="wrap"><dl class="proof"><div><dt>Pieces delivered</dt><dd>3 lakh+</dd></div><div><dt>Customers</dt><dd>2,000+</dd></div><div><dt>Experience</dt><dd>5+ years</dd></div><div><dt>Dispatch</dt><dd>48–72 hrs</dd></div></dl>
 <section class="block duo"><div>{STITCHING.replace("<img", '<img loading="lazy"')}</div><div><h2>A T-shirt printing company Kerala businesses rely on</h2><p>Estilo Apparels makes custom printed polos, T-shirts and uniforms. In over 5 years we have delivered more than 3 lakh pieces to 2,000+ businesses, brands and organisations.</p><p>Our manufacturing network is in Tiruppur, one of India’s leading garment hubs. That helps us keep the quality steady and the price right, for small teams and bulk orders.</p><p>We print company uniforms, staff polos, event T-shirts and promotional clothing. Startups order their first 5 pieces from us, and established brands order in bulk. Everyone gets the same fabric, the same printing and the same care.</p><p>You talk to us directly on WhatsApp or by phone, from the first design to dispatch. We confirm the design and the price with you before printing starts, so you know what you are getting.</p>{acts(QUOTE, '<a class="btn line" href="/about">Our story</a>')}</div></section>
 <form id="enquiry" class="form" data-phone="{PHONE}"><h2>Get a free quote</h2>
@@ -384,7 +376,7 @@ SCHEMA = {"@context": "https://schema.org", "@graph": [
     {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"}, {"@type": "ListItem", "position": 2, "name": "Custom T-shirt printing in Kerala", "item": f"{SITE}/{LANDING}"}]},
     {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": x}} for q, x in LFAQ]}]}
 page(f"{LANDING}/index.html", "Custom T-Shirt Printing in Kerala | Estilo Apparels", "Custom T-shirt printing in Kerala. Company uniforms, team and event T-shirts and polos with your logo. From 5 pieces, dispatched in 48–72 hours.",
-     landing, f'<script type="application/ld+json">{json.dumps(SCHEMA, ensure_ascii=False)}</script>', cls="landing", full=True)
+     landing, f'<script type="application/ld+json">{json.dumps(SCHEMA, ensure_ascii=False)}</script>', cls="landing home", full=True)
 
 # ---- Blog ----
 # To add an article: add its details to scripts/posts.json, its text to scripts/posts/<slug>.html, and a cover

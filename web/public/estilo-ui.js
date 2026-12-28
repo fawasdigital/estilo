@@ -216,18 +216,6 @@
     });
   }
 
-  // Landing page: the big shirt moves through the four products. It waits while a visitor points at it or has it focused.
-  (function (stage) {
-    if (!stage || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    var shirts = [].slice.call(stage.querySelectorAll(".stand a")), at = 0;
-    setInterval(function () {
-      if (document.hidden || stage.matches(":hover,:focus-within")) return;
-      shirts[at].classList.remove("on");
-      at = (at + 1) % shirts.length;
-      shirts[at].classList.add("on");
-    }, 3600);
-  })(document.querySelector("[data-show]"));
-
   // Landing page: the quote form opens WhatsApp with the details filled in.
   var enquiry = document.getElementById("enquiry");
   if (enquiry) enquiry.addEventListener("submit", function (e) {

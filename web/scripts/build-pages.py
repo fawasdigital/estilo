@@ -5,6 +5,8 @@ from html import escape as e
 WEB = pathlib.Path(__file__).resolve().parent.parent
 PRODUCTS = json.loads((WEB / "scripts/products.json").read_text())
 PHONE, PHONE2 = "919400213500", "919400674005"
+SITE = "https://estiloapparels.vercel.app"  # change this when the site gets its own domain
+LANDING = "custom-t-shirt-printing-kerala"
 COLOURS = json.loads((WEB / "scripts/colours.json").read_text())
 # Background and text colour of each product tile
 TILES = {"mars-polo": ("#0A3BB5", "#fff"), "mars-contrast": ("#C81A12", "#fff"), "full-sleeve": ("#A9B0BA", "#0B1230"), "saleena": ("#F5C400", "#0B1230")}
@@ -17,10 +19,15 @@ def quote(label="Get a quote", cls="btn line", msg=None):
 
 DESIGN = '<button type="button" class="btn" data-design>Design your T-shirt</button>'
 
+PATHS = []  # every page built, for the sitemap
+
 def page(path, title, desc, body, scripts="", cls="", full=False):
+    url = "/" + path.removesuffix("index.html").rstrip("/")
+    PATHS.append(url)
     out = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}">
+<link rel="canonical" href="{SITE}{url}"><meta property="og:type" content="website"><meta property="og:site_name" content="Estilo Apparels"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{SITE}{url}"><meta property="og:image" content="{SITE}/hero/front-mars-polo.webp">
 <link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&family=Anton&display=swap"><link rel="stylesheet" href="/estilo.css"><script src="/estilo-designer.js" defer></script><script src="/estilo-ui.js" defer></script></head><body class="{cls}">
 <header><div class="wrap"><a class="logo" href="/">Estilo</a>
 <nav class="nav"><a href="/">Home</a><a href="/about">About</a><a class="keep" href="/products">Products</a><a href="/contact">Contact</a></nav>
@@ -29,12 +36,13 @@ def page(path, title, desc, body, scripts="", cls="", full=False):
 <footer><div class="wrap foot">
 <div><strong>Estilo Apparels</strong>Makkaraparamba, Malappuram.<br>Custom printed apparel, made in India.</div>
 <div><strong>Contact</strong><a href="tel:+{PHONE}">+91 94002 13500</a><a href="tel:+{PHONE2}">+91 94006 74005</a><a href="{wa()}" target="_blank" rel="noopener">WhatsApp</a></div>
-<div><strong>Explore</strong><a href="/products">Products</a><a href="/about">About</a><a href="/track">Track order</a><a href="{INSTA_PROFILE}" target="_blank" rel="noopener">Instagram</a></div>
+<div><strong>Explore</strong><a href="/products">Products</a><a href="/{LANDING}">Custom T-shirt printing</a><a href="/about">About</a><a href="/track">Track order</a><a href="{INSTA_PROFILE}" target="_blank" rel="noopener">Instagram</a></div>
 <div><strong>Policies</strong><a href="/privacy-policy">Privacy</a><a href="/refund-policy">Cancellation &amp; refund</a><a href="/terms">Terms</a><a href="/shipping-policy">Shipping</a></div>
 </div></footer>
 <div class="dock">{DESIGN}{quote("WhatsApp quote")}</div>{scripts}</body></html>
 """
     f = WEB / "public" / path
+    f.parent.mkdir(exist_ok=True)
     f.write_text(out)
 
 # Colour each product page opens on
@@ -141,10 +149,10 @@ page("index.html", "Estilo – Custom polos and T-shirts for teams", "Custom pri
 # Products page: the plain front of each shirt, and the colour that photo is in (see build-images.py)
 SHOWN = {"mars-polo": "red", "mars-contrast": "black", "full-sleeve": "dark-grey", "saleena": "yellow"}
 
-def item(p):
+def item(p, tag="h2"):
     k = p["img"]
-    return (f'<a class="item" href="/products/{p["slug"]}?colour={SHOWN[k]}"><span class="shot"><img src="/hero/front-{k}.webp" alt="" width="960" height="960"></span>'
-            f'<h2>{e(p["name"])}</h2><p>{e(p["spec"])}</p></a>')
+    return (f'<a class="item" href="/products/{p["slug"]}?colour={SHOWN[k]}"><span class="shot"><img src="/hero/front-{k}.webp" alt="{e(p["name"])}, {SHOWN[k].replace("-", " ")}" width="960" height="960"></span>'
+            f'<{tag}>{e(p["name"])}</{tag}><p>{e(p["spec"])}</p></a>')
 
 page("products/index.html", "Products | Estilo", "Estilo polos and round neck T-shirts.",
      f'<section class="intro"><h1>Products</h1></section><div class="shop">{"".join(map(item, PRODUCTS))}</div>', cls="catalog")
@@ -245,3 +253,101 @@ for slug, d in json.loads((WEB / "scripts/policies.json").read_text()).items():
     secs = "".join(f"<div><h3>{e(t)}</h3><p>{e(x)}</p></div>" for t, x in d["sections"])
     page(f"{slug}/index.html", f'{d["title"]} | Estilo', d["intro"],
          intro("Legal", e(d["title"]), e(d["intro"])) + f'<p class="note">{e(d["updated"])}</p><div class="legal">{secs}</div><div class="row">{quote("Ask on WhatsApp")}{CALL}</div>')
+
+# ---- Landing page for search visitors ----
+# Pictures come from scripts/build-landing-images.py.
+# Real customer reviews only: ("What they said", "Name", "Company or place"). They show above the videos once added.
+REVIEWS = []
+
+QUOTE = '<a class="btn" href="#enquiry">Get a free quote</a>'
+def acts(*buttons):
+    return f'<div class="row">{"".join(buttons)}</div>'
+
+def pic(src, alt, w, h, extra='loading="lazy"'):
+    return f'<img src="{src}" alt="{e(alt)}" width="{w}" height="{h}" {extra}>'
+
+assert all(p["sizes"] == PRODUCTS[0]["sizes"] for p in PRODUCTS)  # one size chart covers every style
+size_rows = "".join("<tr>" + "".join(f"<td>{e(c)}</td>" for c in r) + "</tr>" for r in PRODUCTS[0]["sizes"])
+# title, text, shirt picture, alt, sample print, print position, tile colour
+USES = [("Company uniforms", "Give your staff one clean look. We print your logo on the chest of a collared polo, for offices, showrooms, shops and restaurants.", "/landing/navy-blue-front.webp", "Navy blue company uniform polo with a chest logo", "YOUR LOGO", "chest", "#DCE3F4"),
+        ("Sports teams and clubs", "Put the team name on the back and the crest on the front. Sizes run from S to XXXL.", "/landing/royal-blue-back.webp", "Royal blue team T-shirt with a name printed on the back", "TEAM 07", "back", "#0B1230"),
+        ("Events and college fests", "Matching round neck T-shirts for fests, launches, marathons and family functions, in the colour of your event.", "/hero/front-saleena.webp", "Yellow round neck event T-shirt with a large front print", "YOUR EVENT", "front", "#FFF3C2"),
+        ("Outdoor and field staff", "Full sleeve polos with a chest pocket, made for people who work outside all day.", "/hero/front-full-sleeve.webp", "Grey full sleeve work polo with a chest pocket", "", "", "#E3E7EE"),
+        ("Brand promotions", "Printed T-shirts keep your name visible after a campaign ends. Give them to customers, dealers and partners.", "/landing/white-front.webp", "White promotional polo with a printed logo", "YOUR BRAND", "chest dark", "#0A3BB5"),
+        ("Startups and new brands", "Start with 5 pieces, see how they look, then order more. A contrast collar gives a small run its own identity.", "/hero/front-mars-contrast.webp", "Black polo with red collar and cuffs", "STARTUP", "chest", "#F6DAD8")]
+uses = "".join(f'<li><div class="art" style="background:{bg}">{pic(src, alt, 640, 640)}' + (f'<span class="{pos}" aria-hidden="true">{mark}</span>' if mark else "") + f'</div><h3>{t}</h3><p>{x}</p></li>' for t, x, src, alt, mark, pos, bg in USES)
+FABRIC = [("collar", "Close-up of a red contrast collar and buttons on a black polo", "Contrast collar and cuffs", "The Mars contrast polo has a different colour collar and cuff, with double-needle stitching on the shoulder and sleeves."),
+          ("pocket", "Close-up of the chest pocket on a grey full sleeve polo", "200 GSM polo fabric", "Our polos use 200 GSM semi polyester. It is breathable, soft to touch and made for daily wear."),
+          ("round-neck", "Close-up of a yellow round neck T-shirt collar", "160 GSM round neck", "The Saleena round neck is a lighter 160 GSM polyester. It stays comfortable through a long, warm day.")]
+fabric = "".join(f'<figure>{pic(f"/landing/{f}.webp", alt, 1000, 750)}<figcaption><h3>{t}</h3><p>{x}</p></figcaption></figure>' for f, alt, t, x in FABRIC)
+DTF = [("What you can print", "Company logos, team names, numbers, slogans, photos and full colour artwork."),
+       ("Where we print", "A small logo on the chest, a large design on the front or back, or both sides."),
+       ("Which file to send", "A PNG with a transparent background works best. Send the largest file you have."),
+       ("How to wash it", "Turn the shirt inside out and wash in cold water. Do not iron directly on the print.")]
+WHY = [("Only 5 pieces to start", "A small shop or a new team can order too."),
+       ("Unlimited print colours", "Gradients, photos and fine details print in one go, on the front or back."),
+       ("Dispatch in 48–72 hours", "Your order leaves quickly, with a tracking number to follow it."),
+       ("12 shirt colours", "Match your brand colour, in four styles and sizes S to XXXL."),
+       ("See it before you pay", "Put your logo on the shirt with our free design tool."),
+       ("Better price in bulk", "Ordering for a whole company or event? Bulk orders get special pricing.")]
+STEPS = [("Send your logo", "Share your logo, style and quantity on WhatsApp, or use the form on this page."),
+         ("Approve and pay 50%", "We confirm the design and price with you. Your advance starts the order."),
+         ("We print your shirts", "Your design is printed onto the shirts in full colour with DTF."),
+         ("Pay the balance and receive", "Pay the other 50% when production is complete. Then we deliver to your door.")]
+LFAQ = [("Where can I get custom T-shirts printed in Kerala?", "Estilo Apparels prints custom T-shirts and polos in Kerala. You can order on WhatsApp or by phone from any district, and we deliver to your address."),
+        ("What is the minimum order for custom T-shirts?", "The minimum order is 5 pieces."),
+        ("How much does custom T-shirt printing cost in Kerala?", "The price depends on the style, the quantity and the print size. Send us these details and we will reply with a quote. Bulk orders get special pricing."),
+        ("What is DTF printing?", "DTF means direct to film. Your design is printed on a special film, then pressed onto the fabric with heat. It prints unlimited colours and fine details."),
+        ("Which is better for uniforms, a polo or a round neck T-shirt?", "A collared polo looks smarter for offices, showrooms and staff uniforms. A round neck is lighter and works well for events, sports and promotions."),
+        ("How soon will I get my order?", "We dispatch in 48–72 hours. Delivery time then depends on your location."),
+        ("How do I pay?", "Pay 50% in advance. Pay the other 50% when production is complete. We deliver after the full payment is received."),
+        ("Which file should I send for my logo?", "Send the largest and clearest file you have. A PNG with a transparent background works best."),
+        ("Do you deliver outside Kerala?", "Yes. We deliver across India.")]
+grid = lambda rows, tag="ul": f"<{tag} class=\"points\">" + "".join(f"<li><h3>{h}</h3><p>{t}</p></li>" for h, t in rows) + f"</{tag}>"
+reviews = "".join(f"<figure><blockquote>{e(q)}</blockquote><figcaption><b>{e(n)}</b>{e(w)}</figcaption></figure>" for q, n, w in REVIEWS)
+size_head = "<tr><th>Size</th><th>Full chest</th><th>Half chest</th><th>Height</th></tr>"
+HERO_NAME = {**SHORT, "mars-contrast": "Mars Contrast Polo"}
+FRONT = {k: f"/hero/front-{k}.webp" for k in SHORT}
+FRONT["mars-polo"] = "/landing/mars-royal.webp"
+stand = ""
+for i, p in enumerate(PRODUCTS):
+    k, on = p["img"], " on" if i == 0 else ""
+    alt = HERO_NAME[k] + " with a printed logo, " + p["spec"]
+    load = 'fetchpriority="high"' if i == 0 else ""
+    stand += f'<a class="{k}{on}" href="/products/{p["slug"]}">{pic(FRONT[k], alt, 960, 960, load)}<i aria-hidden="true">YOUR LOGO</i></a>'
+landing = f"""
+<section class="lp-hero"><div class="wrap"><div class="pitch"><h1>Custom <span class="nb">T-shirt</span> printing <span class="nb">in Kerala</span></h1>
+<p>Premium polos and T-shirts with your logo, for companies, teams and events. Start from 5 pieces.</p>
+{acts(quote("WhatsApp us", "btn"), CALL)}</div>
+<div class="show" data-show><div class="stand">{stand}</div></div></div></section>
+<div class="wrap"><dl class="proof"><div><dt>Pieces delivered</dt><dd>3 lakh+</dd></div><div><dt>Customers</dt><dd>2,000+</dd></div><div><dt>Experience</dt><dd>5+ years</dd></div><div><dt>Dispatch</dt><dd>48–72 hrs</dd></div></dl>
+<section class="block duo"><div>{STITCHING.replace("<img", '<img loading="lazy"')}</div><div><h2>A T-shirt printing company Kerala businesses rely on</h2><p>Estilo Apparels makes custom printed polos, T-shirts and uniforms. In over 5 years we have delivered more than 3 lakh pieces to 2,000+ businesses, brands and organisations.</p><p>Our manufacturing network is in Tiruppur, one of India’s leading garment hubs. That helps us keep the quality steady and the price right, for small teams and bulk orders.</p><p>We print company uniforms, staff polos, event T-shirts and promotional clothing. Startups order their first 5 pieces from us, and established brands order in bulk. Everyone gets the same fabric, the same printing and the same care.</p><p>You talk to us directly on WhatsApp or by phone, from the first design to dispatch. We confirm the design and the price with you before printing starts, so you know what you are getting.</p>{acts(QUOTE, '<a class="btn line" href="/about">Our story</a>')}</div></section>
+<form id="enquiry" class="form" data-phone="{PHONE}"><h2>Get a free quote</h2>
+<label>Name<input name="name" autocomplete="name" required maxlength="100"></label>
+<label>Phone<input name="phone" type="tel" autocomplete="tel" required minlength="8" maxlength="20" pattern="[0-9+ \\-]+" title="Numbers only"></label>
+<label>Quantity<input name="quantity" type="number" min="5" placeholder="Minimum 5" inputmode="numeric" required></label>
+<button class="btn" type="submit">Send on WhatsApp</button></form>
+<section class="block"><div class="head"><h2>Polos and T-shirts you can customise</h2><a href="/products">All products</a></div><p class="body">Choose from three polos and one round neck. Every style comes in sizes S to XXXL, ready for your logo on the front, the back or both.</p><div class="shop">{"".join(item(p, "h3") for p in PRODUCTS)}</div>{acts(QUOTE, DESIGN.replace("btn", "btn line"))}</section>
+<section class="block"><div class="head"><h2>Printed for work, teams and events</h2></div><ul class="uses">{uses}</ul>{acts(QUOTE, quote("Ask on WhatsApp"))}</section></div>
+<section class="band"><div class="wrap"><div class="art">{pic("/hero/back-white.webp", "White polo with a full colour DTF print on the back", 640, 640)}<span class="back rainbow" aria-hidden="true">YOUR LOGO</span></div><div><h2>DTF T-shirt printing, in every colour of your logo</h2><p>DTF means direct to film. We print your design on a special film, then press it onto the shirt with heat. There is no limit on colours, so gradients, photos and small text come out clearly.</p><p>It works on light and dark shirts, and there are no screens to set up. That is why we can print 5 shirts as happily as 5,000.</p><p>The print sits on the surface of the fabric, so colours stay bright even on black, navy and royal blue. It suits the polyester and semi polyester fabrics we use for our polos and round necks.</p>{acts(quote("Send your logo", "btn", "Hi Estilo, I would like to order custom T-shirts. I am sending my logo."), DESIGN.replace("btn", "btn line"))}</div>{grid(DTF)}</div></section>
+<div class="wrap"><section class="block"><div class="head"><h2>Fabric and stitching, up close</h2></div><div class="fabric">{fabric}</div>{acts(quote("Ask about fabric", "btn", "Hi Estilo, I have a question about your T-shirt fabric."), '<a class="btn line" href="/products">See all styles</a>')}</section>
+<section class="block"><div class="head"><h2>Why choose Estilo</h2></div>{grid(WHY)}</section>
+<section class="block" id="how-to-order"><div class="head"><h2>How to order custom T-shirts</h2></div>{grid(STEPS, "ol")}{acts(QUOTE, quote("Order on WhatsApp"))}</section>
+<section class="block sizes" id="size-chart"><div><h2>T-shirt size chart</h2><p class="body">Measurements are in inches and apply to all four styles. To find your size, lay a T-shirt that fits you flat, measure across the chest, and match it to the half chest column.</p>{acts(quote("Ask about sizes", msg="Hi Estilo, I need help choosing sizes."))}</div>
+<div class="scroll"><table><thead>{size_head}</thead><tbody>{size_rows}</tbody></table></div></section>
+<section class="block"><div class="head"><h2>Trusted by 2,000+ customers</h2><a href="{INSTA_PROFILE}" target="_blank" rel="noopener">@estilo.apparels</a></div>{f'<div class="reviews">{reviews}</div>' if reviews else ""}<div class="reels">{"".join(map(reel, INSTAGRAM))}</div></section>
+<section class="block faq"><div><h2>Questions about T-shirt printing</h2>{acts(quote("Ask on WhatsApp"))}</div><div>{"".join(f"<details><summary>{q}</summary><p>{x}</p></details>" for q, x in LFAQ)}</div></section></div>
+<section class="band last"><div class="wrap"><div><h2>Get your team’s T-shirts printed</h2></div><div><p>Tell us your name, phone and quantity. We will reply with a price.</p>{acts(QUOTE, CALL)}</div></div>
+<div class="rail">{pic("/landing/colours.webp", "Custom polo T-shirts in 12 colours from Estilo Apparels, Kerala", 2309, 630)}</div></section>"""
+SCHEMA = {"@context": "https://schema.org", "@graph": [
+    {"@type": "LocalBusiness", "@id": SITE + "/#business", "name": "Estilo Apparels", "url": SITE, "image": SITE + "/landing/colours.webp", "telephone": ["+" + PHONE, "+" + PHONE2],
+     "description": "Custom printed polos and T-shirts for companies, events and teams in Kerala.",
+     "address": {"@type": "PostalAddress", "addressLocality": "Makkaraparamba, Malappuram", "addressRegion": "Kerala", "addressCountry": "IN"}, "areaServed": ["Kerala", "India"], "sameAs": [INSTA_PROFILE]},
+    {"@type": "Service", "name": "Custom T-shirt printing in Kerala", "serviceType": "Custom T-shirt printing", "provider": {"@id": SITE + "/#business"}, "areaServed": ["Kerala", "India"], "url": f"{SITE}/{LANDING}"},
+    {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"}, {"@type": "ListItem", "position": 2, "name": "Custom T-shirt printing in Kerala", "item": f"{SITE}/{LANDING}"}]},
+    {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": x}} for q, x in LFAQ]}]}
+page(f"{LANDING}/index.html", "Custom T-Shirt Printing in Kerala | Estilo Apparels", "Custom T-shirt printing in Kerala. Company uniforms, team and event T-shirts and polos with your logo. From 5 pieces, dispatched in 48–72 hours.",
+     landing, f'<script type="application/ld+json">{json.dumps(SCHEMA, ensure_ascii=False)}</script>', cls="landing", full=True)
+
+(WEB / "public/sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in PATHS if u != "/cart") + "</urlset>\n")
+(WEB / "public/robots.txt").write_text(f"User-agent: *\nDisallow: /admin\nDisallow: /login\n\nSitemap: {SITE}/sitemap.xml\n")

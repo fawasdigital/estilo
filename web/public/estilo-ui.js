@@ -35,7 +35,7 @@
   });
 
   // Header turns solid, and the mobile buttons appear, once the first screen has gone.
-  var first = document.querySelector(".hero");
+  var first = document.querySelector(".hero,.lp-hero");
   function onScroll() {
     var past = !first || first.getBoundingClientRect().bottom < 80;
     document.body.classList.toggle("past", past);
@@ -192,4 +192,26 @@
       window.open("https://wa.me/" + team.querySelector("[data-phone]").getAttribute("data-phone") + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
     });
   }
+
+  // Landing page: the big shirt moves through the four products. It waits while a visitor points at it or has it focused.
+  (function (stage) {
+    if (!stage || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var shirts = [].slice.call(stage.querySelectorAll(".stand a")), at = 0;
+    setInterval(function () {
+      if (document.hidden || stage.matches(":hover,:focus-within")) return;
+      shirts[at].classList.remove("on");
+      at = (at + 1) % shirts.length;
+      shirts[at].classList.add("on");
+    }, 3600);
+  })(document.querySelector("[data-show]"));
+
+  // Landing page: the quote form opens WhatsApp with the details filled in.
+  var enquiry = document.getElementById("enquiry");
+  if (enquiry) enquiry.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = enquiry.elements;
+    var msg = "Hi Estilo, I would like a quote.\nName: " + v.namedItem("name").value.trim() + "\nPhone: " + v.namedItem("phone").value.trim() +
+      "\nQuantity: " + v.namedItem("quantity").value;
+    window.open("https://wa.me/" + enquiry.getAttribute("data-phone") + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+  });
 })();

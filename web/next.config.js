@@ -1,5 +1,5 @@
 // The Estilo storefront pages are static HTML in /public; serve them at clean URLs.
-const pages = ["about", "about_us", "cart", "contact", "privacy-policy", "refund-policy", "shipping-policy", "terms", "track", "products"];
+const pages = ["custom-t-shirt-printing-kerala", "about", "about_us", "cart", "contact", "privacy-policy", "refund-policy", "shipping-policy", "terms", "track", "products"];
 const productSlugs = ["estilo-mars-polo", "estilo-mars-contrast-cuff", "estilo-full-sleeve-pocket-polo", "estilo-saleena-round-neck"];
 
 const path = require("path");

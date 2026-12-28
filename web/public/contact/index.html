@@ -14,7 +14,7 @@
 <label>Product<select name="product" required><option>Mars Polo – 200 GSM Semi Polyester</option><option>Mars Polo – Different Cuff and Collar</option><option>Full Sleeve Pocket Polo – 200 GSM Semi Polyester</option><option>Saleena – Premium Round Neck</option><option>Other</option></select></label>
 <label>Quantity<input name="quantity" type="number" min="5" placeholder="Minimum 5" required></label>
 <label class="wide">Message (optional)<textarea name="message" rows="4" maxlength="4000"></textarea></label>
-<div class="wide"><button class="btn" type="submit">Send request</button><p id="status" class="note" role="status"></p></div>
+<div class="wide"><button class="btn" type="submit">Send on WhatsApp</button><p id="status" class="note" role="status"></p></div>
 </form>
 <aside><h3>Talk to us</h3><p class="note">+91 94002 13500<br>+91 94006 74005</p><div class="row"><a class="btn line" target="_blank" rel="noopener" href="https://wa.me/919400213500?text=Hi%20Estilo%2C%20I%20would%20like%20a%20quote%20for%20custom%20polo%20/%20t-shirts.">WhatsApp</a><a class="btn line" href="tel:+919400213500">Call Estilo</a></div></aside></div></main>
 <footer><div class="wrap foot">
@@ -27,9 +27,13 @@
 (function(){var f=document.getElementById("quote"),s=document.getElementById("status"),b=f.querySelector("button");
 var wanted=new URLSearchParams(location.search).get("product");
 if(wanted)[].forEach.call(f.product.options,function(o){if(o.text.indexOf(wanted)===0&&!f.dataset.set){o.selected=true;f.dataset.set=1}});
-f.addEventListener("submit",function(ev){ev.preventDefault();b.disabled=true;s.textContent="Sending…";
-fetch("https://zphbyomezpwsczpcofjb.supabase.co/rest/v1/quotes",{method:"POST",headers:{apikey:"sb_publishable_EjydrElykSSL-AyUuziwsw_oZ6Vo5IN","Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(Object.fromEntries(new FormData(f)))})
-.then(function(r){if(!r.ok)throw 0;f.reset();s.textContent="Request sent. We will contact you on this number."})
-.catch(function(){s.textContent="Could not send. Please message us on WhatsApp or call."})
-.finally(function(){b.disabled=false})})})();
+// Saves the request for the admin page, then opens WhatsApp with the same details. A slow or failed save never blocks WhatsApp.
+f.addEventListener("submit",function(ev){ev.preventDefault();b.disabled=true;s.textContent="Opening WhatsApp…";
+var d=Object.fromEntries(new FormData(f)),note=d.message.trim();
+var url="https://wa.me/919400213500?text="+encodeURIComponent("Hi Estilo, I would like a quote.\nName: "+d.name.trim()+"\nPhone: "+d.phone.trim()+"\nEmail: "+d.email.trim()+"\nProduct: "+d.product+"\nQuantity: "+d.quantity+(note?"\nMessage: "+note:""));
+var save=fetch("https://zphbyomezpwsczpcofjb.supabase.co/rest/v1/quotes",{method:"POST",keepalive:true,headers:{apikey:"sb_publishable_EjydrElykSSL-AyUuziwsw_oZ6Vo5IN","Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(d)}).catch(function(){});
+Promise.race([save,new Promise(function(ok){setTimeout(ok,3000)})]).then(function(){
+b.disabled=false;s.textContent="Press send in WhatsApp to finish. ";
+var a=document.createElement("a");a.href=url;a.textContent="Open WhatsApp";s.appendChild(a);
+location.href=url})})})();
 </script></body></html>

@@ -549,3 +549,4 @@ article>.cover{max-width:1140px;margin-inline:auto;border-radius:28px}
 .blog .intro .lead{max-width:none}
 @media(max-width:860px){.lp-hero{margin-top:-64px;padding-top:64px}}
 .pitch :focus-visible{outline-color:#fff}
+#status a{color:var(--field);font-weight:600;text-decoration:underline}

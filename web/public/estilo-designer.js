@@ -8,13 +8,14 @@
   var STORE = "https://zphbyomezpwsczpcofjb.supabase.co/storage/v1/object/";
   var KEY = "sb_publishable_EjydrElykSSL-AyUuziwsw_oZ6Vo5IN";
   var MIN = 5;
+  var SIZES = ["S", "M", "L", "XL", "XXL", "XXXL"];
   var MAX = 25 * 1024 * 1024;
   var COLORS = [
     ["Royal Blue", "#004CEC"], ["Navy Blue", "#0B1F6B"], ["Red", "#E10600"], ["Maroon", "#7A1F2B"],
     ["Black", "#111111"], ["White", "#FFFFFF"], ["Dark Grey", "#4B5563"], ["Yellow", "#F5C400"],
     ["Peacock Green", "#0F7A45"], ["Olive Green", "#4A5220"], ["Ice Green", "#7ED9C3"], ["Violet", "#6D28D9"]
   ];
-  var state = { color: COLORS[0], side: "front", logos: { front: null, back: null }, qty: {} };
+  var state = { color: COLORS[0], side: "front", logos: { front: null, back: null }, qty: {} }; // qty: colour name -> { size: pieces }
 
   var css = "" +
     ".esd-btn{position:fixed;left:16px;bottom:16px;z-index:9998;background:#111214;color:#fff;border:0;border-radius:999px;padding:14px 20px;font:700 15px/1 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,76,236,.35);cursor:pointer}" +
@@ -46,9 +47,13 @@
     ".esd-act{display:flex;flex-direction:column;gap:10px;margin-top:auto}" +
     ".esd-wa{background:#16a34a;color:#fff;border:0;border-radius:12px;padding:14px;font-weight:800;font-size:15px;cursor:pointer}" +
     ".esd-dl{background:#fff;color:#004CEC;border:2px solid #004CEC;border-radius:12px;padding:12px;font-weight:800;font-size:15px;cursor:pointer}" +
-    ".esd-qty{display:flex;align-items:center;gap:8px}" +
-    ".esd-qty input{width:74px;text-align:center;font:700 16px system-ui,sans-serif;border:1px solid #cbd5e1;border-radius:8px;padding:8px}" +
-    ".esd-qty button{width:40px;font-size:20px}" +
+    ".esd-sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}" +
+    ".esd-sizes label{display:flex;align-items:center;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;font-weight:700;font-size:15px;cursor:text}" +
+    ".esd-sizes label:focus-within{border-color:#0B1230;box-shadow:0 0 0 1px #0B1230}" +
+    ".esd-sizes label.on{background:#E9EEF8;border-color:#0A3BB5}" +
+    ".esd-sizes span{flex:none;width:50px;text-align:center}" +
+    ".esd-sizes input{flex:1;min-width:0;width:100%;height:44px;box-sizing:border-box;border:0;outline:0;background:none;text-align:center;font:600 16px/1 inherit;font-family:inherit;color:inherit;-moz-appearance:textfield;appearance:textfield}" +
+    ".esd-sizes input::-webkit-inner-spin-button{display:none}" +
     ".esd-wa:disabled{opacity:.6;cursor:wait}" +
     ".esd-open{color:#15803d;font-weight:800;text-align:center}" +
     ".esd-hide{display:none!important}";
@@ -73,8 +78,8 @@
     '<label class="esd-up">Upload logo<input type="file" accept="image/*" hidden></label>' +
     '<div class="esd-ctl esd-hide" style="margin-top:12px"><div class="esd-row"><span>Size</span><input class="esd-size" type="range" min="30" max="200" value="80"></div>' +
     '<div class="esd-row" style="margin-top:8px"><button class="esd-sm esd-center">Centre</button><button class="esd-sm esd-rm">Remove logo</button><button class="esd-sm esd-bg">Remove background</button></div><div class="esd-note esd-msg" role="status" style="margin-top:8px"></div></div></div>' +
-    '<div><h3>Pieces in this colour</h3><div class="esd-qty"><button type="button" class="esd-sm esd-less" aria-label="1 fewer">&minus;</button>' +
-    '<input class="esd-n" type="number" min="0" inputmode="numeric" value="0" aria-label="Pieces in this colour"><button type="button" class="esd-sm esd-more" aria-label="1 more">+</button></div>' +
+    '<div><h3>Sizes and pieces in <span class="esd-qn"></span></h3><div class="esd-sizes">' +
+    SIZES.map(function (z) { return '<label><span>' + z + '</span><input type="number" min="0" inputmode="numeric" placeholder="0" data-size="' + z + '" aria-label="Pieces in size ' + z + '"></label>'; }).join("") + '</div>' +
     '<div class="esd-note esd-sum" style="margin-top:8px;text-align:left"></div></div>' +
     '<div class="esd-act"><div class="esd-note esd-status" role="status"></div><a class="esd-open esd-hide" rel="noopener">Open WhatsApp</a><button class="esd-wa">Send design on WhatsApp</button><button class="esd-dl">Download preview</button></div>' +
     '</div></div></div>';
@@ -96,6 +101,7 @@
       state.color = c;
       [].forEach.call(sw.children, function (x) { x.classList.remove("on"); });
       b.classList.add("on");
+      fillSizes();
       render();
     });
     sw.appendChild(b);
@@ -142,33 +148,49 @@
   // Print guide rectangles per side [x, y, w, h]
   var GUIDE = { front: [224, 138, 62, 62], back: [140, 112, 120, 140] };
 
-  var nInput = overlay.querySelector(".esd-n");
+  var sizeInputs = [].slice.call(overlay.querySelectorAll(".esd-sizes input"));
 
+  function pieces(c) {
+    var q = state.qty[c[0]] || {};
+    return SIZES.reduce(function (t, z) { return t + (q[z] || 0); }, 0);
+  }
+  function sizeList(c) { // "M 4, L 6"
+    var q = state.qty[c[0]] || {};
+    return SIZES.filter(function (z) { return q[z]; }).map(function (z) { return z + " " + q[z]; }).join(", ");
+  }
   function ordered() {
-    return COLORS.filter(function (c) { return state.qty[c[0]] > 0; });
+    return COLORS.filter(function (c) { return pieces(c) > 0; });
   }
   function total() {
-    return ordered().reduce(function (t, c) { return t + state.qty[c[0]]; }, 0);
+    return ordered().reduce(function (t, c) { return t + pieces(c); }, 0);
   }
   function showQty() {
-    var list = ordered().map(function (c) { return c[0] + " " + state.qty[c[0]]; });
+    var list = ordered().map(function (c) { return c[0] + ": " + sizeList(c); });
     overlay.querySelector(".esd-sum").textContent = list.length
-      ? list.join(", ") + " \u2014 total " + total() + " pieces"
-      : "Minimum " + MIN + " pieces. Pick another colour to add more.";
+      ? list.join(". ") + " \u2014 total " + total() + (total() === 1 ? " piece" : " pieces")
+      : "Enter how many you need in each size. Minimum " + MIN + " pieces. Pick another colour to add more.";
   }
-  function setQty(n) {
-    n = Math.max(0, Math.min(100000, Math.floor(n) || 0));
-    state.qty[state.color[0]] = n;
-    showQty();
-    return n;
+  sizeInputs.forEach(function (box) {
+    box.addEventListener("input", function () {
+      var n = Math.max(0, Math.min(100000, Math.floor(+box.value) || 0)), name = state.color[0];
+      (state.qty[name] = state.qty[name] || {})[box.getAttribute("data-size")] = n;
+      box.parentNode.classList.toggle("on", n > 0);
+      showQty();
+      overlay.querySelector(".esd-status").textContent = "";
+    });
+    box.addEventListener("blur", fillSizes); // shows the number that was kept
+  });
+  function fillSizes() {
+    var q = state.qty[state.color[0]] || {};
+    sizeInputs.forEach(function (box) {
+      var n = q[box.getAttribute("data-size")] || 0;
+      box.value = n || "";
+      box.parentNode.classList.toggle("on", n > 0);
+    });
   }
-  overlay.querySelector(".esd-less").addEventListener("click", function () { nInput.value = setQty(+nInput.value - 1); });
-  overlay.querySelector(".esd-more").addEventListener("click", function () { nInput.value = setQty(+nInput.value + 1); });
-  nInput.addEventListener("input", function () { setQty(+nInput.value); });
   showQty();
 
   function render() {
-    nInput.value = state.qty[state.color[0]] || 0;
     var side = state.side;
     var g = GUIDE[side];
     var html = '<g>' + shirt(side) + '</g>' +
@@ -178,7 +200,7 @@
       html += '<image class="esd-logo" href="' + L.src + '" x="' + L.x + '" y="' + L.y + '" width="' + L.w + '" height="' + L.h + '" style="cursor:move" preserveAspectRatio="xMidYMid meet"/>';
     }
     svg.innerHTML = html;
-    overlay.querySelector(".esd-cn").textContent = state.color[0];
+    overlay.querySelector(".esd-cn").textContent = overlay.querySelector(".esd-qn").textContent = state.color[0];
     overlay.querySelector(".esd-sn").textContent = side;
     ctl.classList.toggle("esd-hide", !L);
     if (L) size.value = L.w;
@@ -368,7 +390,7 @@
           x.drawImage(f, 0, i * 880);
           x.drawImage(b, 800, i * 880);
           x.fillStyle = "#111"; x.font = "bold 36px sans-serif";
-          x.fillText(colors[i][0] + " - " + state.qty[colors[i][0]] + " pcs", 28, i * 880 + 56);
+          x.fillText(colors[i][0] + " - " + pieces(colors[i]) + " pcs (" + sizeList(colors[i]) + ")", 28, i * 880 + 56);
           i++; next();
         });
       });
@@ -396,7 +418,7 @@
   function waUrl(links) {
     return "https://wa.me/" + WA + "?text=" + encodeURIComponent(
       "Hi Estilo, I designed a T-shirt and would like a quote.\n\n" +
-      ordered().map(function (c) { return c[0] + ": " + state.qty[c[0]] + " pcs"; }).join("\n") +
+      ordered().map(function (c) { return c[0] + ": " + pieces(c) + " pcs (" + sizeList(c) + ")"; }).join("\n") +
       "\nTotal: " + total() + " pieces" +
       "\nColours: " + ordered().length +
       "\nFront logo: " + (state.logos.front ? "yes" : "no") +
@@ -413,7 +435,7 @@
   waBtn.addEventListener("click", function () {
     openLink.classList.add("esd-hide");
     if (!state.logos.front && !state.logos.back) { status.textContent = "Upload your logo on the front or back first."; return; }
-    if (total() < MIN) { status.textContent = "Add at least " + MIN + " pieces."; return; }
+    if (total() < MIN) { status.textContent = total() ? "Add at least " + MIN + " pieces in all." : "Choose your sizes and add at least " + MIN + " pieces."; sizeInputs[0].focus(); return; }
     waBtn.disabled = true;
     status.textContent = "Saving your design\u2026";
     var id = Date.now().toString(36) + "-" + Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(8)), function (n) { return (n + 256).toString(16).slice(1); }).join("");

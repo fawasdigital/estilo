@@ -89,7 +89,7 @@ def reel(url):
 REELS = f'<section class="wrap block"><div class="head"><h2>On Instagram</h2><a href="{INSTA_PROFILE}" target="_blank" rel="noopener">@estilo.apparels</a></div><div class="reels">{"".join(map(reel, INSTAGRAM))}</div></section>'
 
 FAQ = [("What is the minimum order?", "5 pieces."),
-       ("How soon do you dispatch?", "In 48–72 hours. We deliver across India."),
+       ("How soon do you dispatch?", "In 48–72 hours. Your order reaches you in 7–10 days in total. We deliver across India, and delivery is free all over Kerala."),
        ("How is my logo printed?", "With DTF printing, in unlimited colours, on the front or back."),
        ("How do I pay?", "Pay 50% in advance to start your order. When production is complete, pay the other 50%. We deliver only after the full payment is received."),
        ("Which sizes are available?", "Each product page has its own size chart in inches."),
@@ -243,19 +243,23 @@ contact = intro("Contact", "Request a quote.", "Tell us what you need. Send your
 <label>Product<select name="product" required>{options}</select></label>
 <label>Quantity<input name="quantity" type="number" min="5" placeholder="Minimum 5" required></label>
 <label class="wide">Message (optional)<textarea name="message" rows="4" maxlength="4000"></textarea></label>
-<div class="wide"><button class="btn" type="submit">Send request</button><p id="status" class="note" role="status"></p></div>
+<div class="wide"><button class="btn" type="submit">Send on WhatsApp</button><p id="status" class="note" role="status"></p></div>
 </form>
 <aside><h3>Talk to us</h3><p class="note">+91 94002 13500<br>+91 94006 74005</p><div class="row">{quote("WhatsApp")}{CALL}</div></aside></div>"""
 CONTACT_JS = """<script>
 (function(){var f=document.getElementById("quote"),s=document.getElementById("status"),b=f.querySelector("button");
 var wanted=new URLSearchParams(location.search).get("product");
 if(wanted)[].forEach.call(f.product.options,function(o){if(o.text.indexOf(wanted)===0&&!f.dataset.set){o.selected=true;f.dataset.set=1}});
-f.addEventListener("submit",function(ev){ev.preventDefault();b.disabled=true;s.textContent="Sending…";
-fetch("%s/rest/v1/quotes",{method:"POST",headers:{apikey:"%s","Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(Object.fromEntries(new FormData(f)))})
-.then(function(r){if(!r.ok)throw 0;f.reset();s.textContent="Request sent. We will contact you on this number."})
-.catch(function(){s.textContent="Could not send. Please message us on WhatsApp or call."})
-.finally(function(){b.disabled=false})})})();
-</script>""" % (SUPABASE_URL, SUPABASE_KEY)
+// Saves the request for the admin page, then opens WhatsApp with the same details. A slow or failed save never blocks WhatsApp.
+f.addEventListener("submit",function(ev){ev.preventDefault();b.disabled=true;s.textContent="Opening WhatsApp…";
+var d=Object.fromEntries(new FormData(f)),note=d.message.trim();
+var url="https://wa.me/%s?text="+encodeURIComponent("Hi Estilo, I would like a quote.\\nName: "+d.name.trim()+"\\nPhone: "+d.phone.trim()+"\\nEmail: "+d.email.trim()+"\\nProduct: "+d.product+"\\nQuantity: "+d.quantity+(note?"\\nMessage: "+note:""));
+var save=fetch("%s/rest/v1/quotes",{method:"POST",keepalive:true,headers:{apikey:"%s","Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(d)}).catch(function(){});
+Promise.race([save,new Promise(function(ok){setTimeout(ok,3000)})]).then(function(){
+b.disabled=false;s.textContent="Press send in WhatsApp to finish. ";
+var a=document.createElement("a");a.href=url;a.textContent="Open WhatsApp";s.appendChild(a);
+location.href=url})})})();
+</script>""" % (PHONE, SUPABASE_URL, SUPABASE_KEY)
 page("contact/index.html", "Contact | Estilo", "Request a quote for custom printed polos and T-shirts.", contact, CONTACT_JS)
 
 track = intro("Track order", "Track your shipment.", "Enter the tracking number we sent you.") + f"""
@@ -336,10 +340,10 @@ LFAQ = [("Where can I get custom T-shirts printed in Kerala?", "Estilo Apparels 
         ("How much does custom T-shirt printing cost in Kerala?", "The price depends on the style, the quantity and the print size. Send us these details and we will reply with a quote. Bulk orders get special pricing."),
         ("What is DTF printing?", "DTF means direct to film. Your design is printed on a special film, then pressed onto the fabric with heat. It prints unlimited colours and fine details."),
         ("Which is better for uniforms, a polo or a round neck T-shirt?", "A collared polo looks smarter for offices, showrooms and staff uniforms. A round neck is lighter and works well for events, sports and promotions."),
-        ("How soon will I get my order?", "We dispatch in 48–72 hours. Delivery time then depends on your location."),
+        ("How soon will I get my order?", "In 7–10 days in total, from order to delivery. We dispatch in 48–72 hours."),
         ("How do I pay?", "Pay 50% in advance. Pay the other 50% when production is complete. We deliver after the full payment is received."),
         ("Which file should I send for my logo?", "Send the largest and clearest file you have. A PNG with a transparent background works best."),
-        ("Do you deliver outside Kerala?", "Yes. We deliver across India.")]
+        ("Do you deliver outside Kerala?", "Yes. We deliver across India. Delivery is free all over Kerala.")]
 grid = lambda rows, tag="ul": f"<{tag} class=\"points\">" + "".join(f"<li><h3>{h}</h3><p>{t}</p></li>" for h, t in rows) + f"</{tag}>"
 reviews = "".join(f"<figure><blockquote>{e(q)}</blockquote><figcaption><b>{e(n)}</b>{e(w)}</figcaption></figure>" for q, n, w in REVIEWS)
 size_head = "<tr><th>Size</th><th>Full chest</th><th>Half chest</th><th>Height</th></tr>"

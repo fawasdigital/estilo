@@ -11,31 +11,57 @@
   });
 
   // Product page: the colour buttons change the shirt only; its background stays the same.
+  // Product page: colour buttons, front and back views, and size measurements.
   [].forEach.call(document.querySelectorAll("[data-stage]"), function (stage) {
-    var shirt = stage.querySelector("[data-shirt]");
-    var label = stage.querySelector("[data-label]");
-    var buttons = [].slice.call(stage.querySelectorAll("[data-slug]"));
+    var all = function (q) { return [].slice.call(stage.querySelectorAll(q)); };
+    var buttons = all("[data-slug]"), views = all("[data-view]"), sizes = all("[data-size]"), fit = stage.querySelector("[data-fit]");
+    var bar = document.querySelector("[data-stage-bar]");
 
     function dress(btn) {
-      var name = btn.getAttribute("data-name");
+      var name = btn.getAttribute("data-name"), slug = btn.getAttribute("data-slug");
       buttons.forEach(function (b) {
         b.classList.toggle("is-selected", b === btn);
         b.setAttribute("aria-pressed", b === btn);
       });
-      label.textContent = name;
-      var next = new Image();
-      next.alt = shirt.getAttribute("data-name") + " in " + name;
-      next.onload = function () { if (btn.classList.contains("is-selected")) shirt.replaceChildren(next); };
-      next.src = "/estilo/cut/" + shirt.getAttribute("data-shirt") + "-" + btn.getAttribute("data-slug") + ".webp";
+      stage.querySelector("[data-label]").textContent = name;
+      ["front", "back"].forEach(function (side) {
+        var next = new Image();
+        next.onload = function () {
+          if (!btn.classList.contains("is-selected")) return;
+          all('img[data-side="' + side + '"]').forEach(function (img) {
+            img.src = next.src;
+            img.alt = stage.getAttribute("data-name") + " in " + name + ", " + side;
+          });
+          if (side === "front") { bar.querySelector("img").src = next.src; bar.querySelector("span").textContent = name; }
+        };
+        next.src = "/estilo/" + (side === "front" ? "cut" : "back") + "/" + stage.getAttribute("data-shirt") + "-" + slug + ".webp";
+      });
     }
 
     buttons.forEach(function (b) { b.addEventListener("click", function () { dress(b); }); });
     var wanted = new URLSearchParams(location.search).get("colour");
     buttons.forEach(function (b) { if (b.getAttribute("data-slug") === wanted) dress(b); });
+
+    views.forEach(function (v) {
+      v.addEventListener("click", function () {
+        var side = v.getAttribute("data-view");
+        views.forEach(function (x) { x.setAttribute("aria-pressed", x === v); });
+        all(".stage img").forEach(function (img) { img.hidden = img.getAttribute("data-side") !== side; });
+        stage.querySelector("[data-view-label]").textContent = side === "front" ? "Front" : "Back";
+      });
+    });
+
+    sizes.forEach(function (b) {
+      b.addEventListener("click", function () {
+        sizes.forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+        fit.textContent = b.textContent + ", " + b.getAttribute("data-size").toLowerCase();
+      });
+    });
+    stage.querySelector('a[href="#size-chart"]').addEventListener("click", function () { document.getElementById("size-chart").open = true; });
   });
 
   // Header turns solid, and the mobile buttons appear, once the first screen has gone.
-  var first = document.querySelector(".hero,.lp-hero");
+  var first = document.querySelector(".hero,.lp-hero,.buy");
   function onScroll() {
     var past = !first || first.getBoundingClientRect().bottom < 80;
     document.body.classList.toggle("past", past);
@@ -61,7 +87,7 @@
   var ring = document.querySelector(".ring");
   if (ring) {
     var ringCards = [].slice.call(ring.children);
-    var still = matchMedia("(prefers-reduced-motion:reduce)").matches, at = 0, step = 0, frame, auto, dragged = false, count = ringCards.length;
+    var still = matchMedia("(prefers-reduced-motion:reduce)").matches, at = 0, step = 0, frame, auto, count = ringCards.length;
     var lay = function (pos) {
       ringCards.forEach(function (c, i) {
         var t = ((i - pos) * 45 - 22.5) * Math.PI / 180, z = Math.cos(t);
@@ -70,15 +96,13 @@
         c.style.setProperty("--y", (1 - z).toFixed(4));
         c.style.setProperty("--o", Math.min(1, Math.max(0, (z + .1) / .3)).toFixed(3));
         c.style.zIndex = Math.round(z * 10) + 10;
-        c.style.pointerEvents = z > .2 ? "" : "none";
       });
     };
     var turn = function (to) {
       step = to;
       var from = at, start;
       ringCards.forEach(function (c, i) {
-        var away = (((i - to + 1) % count) + count) % count > 3;  // only the four at the front can be reached
-        c.tabIndex = away ? -1 : 0;
+        var away = (((i - to + 1) % count) + count) % count > 3;  // only the four at the front are read out
         away ? c.setAttribute("aria-hidden", "true") : c.removeAttribute("aria-hidden");
       });
       cancelAnimationFrame(frame);
@@ -91,27 +115,26 @@
         if (p < 1) frame = requestAnimationFrame(tick);
       });
     };
+    // Keeps turning by itself. Rests while the pointer is on the shirts.
     var stop = function () { clearInterval(auto); };
-    document.querySelector(".turn .prev").addEventListener("click", function () { stop(); turn(step - 1); });
-    document.querySelector(".turn .next").addEventListener("click", function () { stop(); turn(step + 1); });
+    var go = function () {
+      stop();
+      if (!still) auto = setInterval(function () { if (!document.hidden) turn(step + 1); }, 2600);
+    };
     // Swipe or drag to turn.
     var x0 = null;
-    ring.addEventListener("pointerdown", function (e) { x0 = e.clientX; dragged = false; });
+    ring.addEventListener("pointerdown", function (e) { x0 = e.clientX; });
     window.addEventListener("pointerup", function (e) {
       if (x0 === null) return;
       var dx = e.clientX - x0;
       x0 = null;
-      if (Math.abs(dx) > 36) { dragged = true; stop(); turn(step + (dx < 0 ? 1 : -1)); }
+      if (Math.abs(dx) > 36) { turn(step + (dx < 0 ? 1 : -1)); go(); }
     });
     window.addEventListener("pointercancel", function () { x0 = null; });
     ring.addEventListener("dragstart", function (e) { e.preventDefault(); });
-    ring.addEventListener("click", function (e) {
-      if (dragged) { e.preventDefault(); dragged = false; }
-    });
-    ring.addEventListener("pointerenter", stop);
-    ring.addEventListener("focusin", stop);
-    // Goes round once by itself, then rests.
-    if (!still) auto = setInterval(function () { if (document.hidden) return; turn(step + 1); if (step >= 4) stop(); }, 3200);
+    ring.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") stop(); });
+    ring.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") go(); });
+    go();
   }
 
   // Try it: print the typed name on every shirt in the line-up.
@@ -214,4 +237,43 @@
       "\nQuantity: " + v.namedItem("quantity").value;
     window.open("https://wa.me/" + enquiry.getAttribute("data-phone") + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
   });
+
+  // Every quote button opens a short form, which opens WhatsApp with the details filled in.
+  var asks = document.querySelectorAll("[data-ask]"), chat = document.querySelector('a[href^="https://wa.me/"]');
+  if (asks.length && chat && window.HTMLDialogElement) {
+    var pop = document.createElement("dialog");
+    pop.className = "ask-pop";
+    pop.setAttribute("aria-labelledby", "ask-title");
+    pop.innerHTML = '<form class="form"><button type="button" class="ask-x" aria-label="Close">&times;</button><h2 id="ask-title">Get a quote</h2><p class="note wide"></p>' +
+      '<label class="wide">Name<input name="name" autocomplete="name" required maxlength="100"></label>' +
+      '<label>Phone number<input name="phone" type="tel" autocomplete="tel" required minlength="8" maxlength="20" pattern="[0-9+ \\-]+" title="Numbers only"></label>' +
+      '<label>Quantity<input name="quantity" type="number" min="5" placeholder="Minimum 5" inputmode="numeric" required></label>' +
+      '<label class="wide">Location<input name="location" autocomplete="address-level2" placeholder="Town or district" required maxlength="100"></label>' +
+      '<button class="btn wide" type="submit">Send on WhatsApp</button></form>';
+    document.body.appendChild(pop);
+    var askForm = pop.querySelector("form");
+    var wanted = function () {
+      // On a product page: that product and the colour picked. Elsewhere: empty.
+      var item = document.querySelector('[data-ask]:not([data-ask=""])'), colour = document.querySelector("[data-stage] [data-label]");
+      return item ? item.getAttribute("data-ask") + (colour ? ", " + colour.textContent : "") : "";
+    };
+    [].forEach.call(asks, function (b) {
+      b.addEventListener("click", function (e) {
+        e.preventDefault();
+        var note = pop.querySelector(".note");
+        note.textContent = wanted();
+        note.hidden = !note.textContent;
+        pop.showModal();
+      });
+    });
+    pop.querySelector(".ask-x").addEventListener("click", function () { pop.close(); });
+    pop.addEventListener("click", function (e) { if (e.target === pop) pop.close(); });
+    askForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var v = function (n) { return askForm.elements.namedItem(n).value.trim(); };
+      var text = "Hi Estilo, I would like a quote." + (wanted() ? "\nProduct: " + wanted() : "") + "\nName: " + v("name") + "\nPhone: " + v("phone") + "\nQuantity: " + v("quantity") + "\nLocation: " + v("location");
+      window.open(chat.href.split("?")[0] + "?text=" + encodeURIComponent(text), "_blank", "noopener");
+      pop.close();
+    });
+  }
 })();

@@ -1,5 +1,5 @@
 """Builds the home, product list and product pages into web/public. Run: python3 scripts/build-pages.py"""
-import math, json, pathlib, urllib.parse
+import datetime, json, math, pathlib, re, urllib.parse
 from html import escape as e
 
 WEB = pathlib.Path(__file__).resolve().parent.parent
@@ -15,20 +15,34 @@ def wa(msg="Hi Estilo, I would like a quote for custom polo / t-shirts."):
     return f"https://wa.me/{PHONE}?text=" + urllib.parse.quote(msg)
 
 def quote(label="Get a quote", cls="btn line", msg=None):
-    return f'<a class="{cls}" target="_blank" rel="noopener" href="{wa(msg) if msg else wa()}">{label}</a>'
+    # Quote buttons open the pop-up form in estilo-ui.js. Without scripts they are plain WhatsApp links.
+    ask = "data-ask " if "quote" in label.lower() else ""
+    return f'<a {ask}class="{cls}" target="_blank" rel="noopener" href="{wa(msg) if msg else wa()}">{label}</a>'
 
 DESIGN = '<button type="button" class="btn" data-design>Design your T-shirt</button>'
 
+# Banner above the menu on every page: (label, message, message). Set to None when the offer ends.
+OFFER = ("New Year offer", "Free delivery all over Kerala", "Delivery in 7–10 days")
+def running(o):
+    """The offer as one endless strip: the same run of messages twice, so it loops without a jump."""
+    svg = lambda d: f'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{d}</svg>'
+    van = svg('<path d="M2 6h12v10H2zM14 10h4l4 3v3h-8"/><circle cx="6.500" cy="17.500" r="2"/><circle cx="17.500" cy="17.500" r="2"/>')
+    clock = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')
+    star = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 1l2.600 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg>'
+    one = f"<li><b>{star}{o[0]}</b></li><li>{van}{o[1]}</li><li>{clock}{o[2]}</li>"
+    return (f'<div class="offer" role="region" aria-label="Offer"><div class="run"><ul>{one}</ul>' + f'<ul aria-hidden="true">{one}</ul>' * 7 + "</div></div>")
+offer = running(OFFER) if OFFER else ""
+
 PATHS = []  # every page built, for the sitemap
 
-def page(path, title, desc, body, scripts="", cls="", full=False):
+def page(path, title, desc, body, scripts="", cls="", full=False, image="/hero/front-mars-polo.webp", kind="website"):
     url = "/" + path.removesuffix("index.html").rstrip("/")
     PATHS.append(url)
     out = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{SITE}{url}"><meta property="og:type" content="website"><meta property="og:site_name" content="Estilo Apparels"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{SITE}{url}"><meta property="og:image" content="{SITE}/hero/front-mars-polo.webp">
-<link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&family=Anton&display=swap"><link rel="stylesheet" href="/estilo.css"><script src="/estilo-designer.js" defer></script><script src="/estilo-ui.js" defer></script></head><body class="{cls}">
+<link rel="canonical" href="{SITE}{url}"><meta property="og:type" content="{kind}"><meta property="og:site_name" content="Estilo Apparels"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{SITE}{url}"><meta property="og:image" content="{SITE}{image}">
+<link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&family=Anton&display=swap"><link rel="stylesheet" href="/estilo.css"><script src="/estilo-designer.js" defer></script><script src="/estilo-ui.js" defer></script></head><body class="{cls}">{offer}
 <header><div class="wrap"><a class="logo" href="/">Estilo</a>
 <nav class="nav"><a href="/">Home</a><a href="/about">About</a><a class="keep" href="/products">Products</a><a href="/contact">Contact</a></nav>
 {quote("Get a quote", "btn sm")}<button class="burger" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i></button></div></header>
@@ -36,7 +50,7 @@ def page(path, title, desc, body, scripts="", cls="", full=False):
 <footer><div class="wrap foot">
 <div><strong>Estilo Apparels</strong>Makkaraparamba, Malappuram.<br>Custom printed apparel, made in India.</div>
 <div><strong>Contact</strong><a href="tel:+{PHONE}">+91 94002 13500</a><a href="tel:+{PHONE2}">+91 94006 74005</a><a href="{wa()}" target="_blank" rel="noopener">WhatsApp</a></div>
-<div><strong>Explore</strong><a href="/products">Products</a><a href="/{LANDING}">Custom T-shirt printing</a><a href="/about">About</a><a href="/track">Track order</a><a href="{INSTA_PROFILE}" target="_blank" rel="noopener">Instagram</a></div>
+<div><strong>Explore</strong><a href="/products">Products</a><a href="/{LANDING}">T-shirt printing in Kerala</a><a href="/about">About</a><a href="/blog">Blog</a><a href="/track">Track order</a><a href="{INSTA_PROFILE}" target="_blank" rel="noopener">Instagram</a></div>
 <div><strong>Policies</strong><a href="/privacy-policy">Privacy</a><a href="/refund-policy">Cancellation &amp; refund</a><a href="/terms">Terms</a><a href="/shipping-policy">Shipping</a></div>
 </div></footer>
 <div class="dock">{DESIGN}{quote("WhatsApp quote")}</div>{scripts}</body></html>
@@ -112,20 +126,24 @@ def place(n):
 def card(n):
     k, name, _, x, y = SHOW[n % 4]
     ink = "#0B1230" if k == "saleena" else "#fff"
-    slug = next(p["slug"] for p in PRODUCTS if p["img"] == k)
-    away = "" if n in (0, 1, 2, 7) else ' tabindex="-1" aria-hidden="true"'
-    return (f'<a class="card {k}" href="/products/{slug}" style="{place(n)}"{away}><b>{name}</b><img src="/hero/front-{k}.webp" alt="" width="960" height="960" draggable="false">'
-            f'<svg viewBox="0 0 640 640" aria-hidden="true"><text x="{x}" y="{y}" fill="{ink}">YOUR<tspan x="{x}" dy="25">LOGO</tspan></text></svg></a>')
+    away = "" if n in (0, 1, 2, 7) else ' aria-hidden="true"'
+    return (f'<div class="card {k}" style="{place(n)}"{away}><b>{name}</b><img src="/hero/front-{k}.webp" alt="" width="960" height="960" draggable="false">'
+            f'<svg viewBox="0 0 640 640" aria-hidden="true"><text x="{x}" y="{y}" fill="{ink}">YOUR<tspan x="{x}" dy="25">LOGO</tspan></text></svg></div>')
 cards_ring = "".join(card(n) for n in range(8))  # each shirt twice, so the ring is always full
-ARROW = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 12h16m-6-6 6 6-6 6"/></svg>'
 WA_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.200Zm4.500-6.100c-.2-.1-1.500-.7-1.700-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.2-.4.700-1.300.1-.2 0-.3 0-.4l-.8-1.900c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.300c-.2.300-.9.900-.9 2.200s1 2.500 1.100 2.700c.1.200 1.900 2.900 4.600 4.100 1.700.7 2.400.8 3.200.700.500-.1 1.500-.6 1.700-1.200.2-.6.2-1.100.1-1.200l-.5-.3Z"/></svg>'
 DOWN_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M5 20h14"/></svg>'
+
+# Home page: how an order runs. (title, text, icon)
+PROCESS = [("Enquiry", "Share your product, quantity, colours and branding requirements.", '<path d="M20 12a8 8 0 0 1-11.600 7.100L4 20l1-4.200A8 8 0 1 1 20 12z"/><path d="M8.500 10.500h7M8.500 13.500h4.500"/>'),
+           ("Quotation", "Confirm fabric and GSM, receive pricing based on quantity, branding and delivery, and coordinate sample approval.", '<path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path d="M9 12h6M9 16h4"/>'),
+           ("Production", "After advance payment and required approvals, production and quality checks begin in Tiruppur. Branding is handled in-house and through specialist partners.", '<path d="M8 4l4 2 4-2 5 4-3 3-1-1v10H7V10l-1 1-3-3z"/>'),
+           ("Dispatch", "Orders are packed and dispatched to the agreed delivery location.", '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.500" r="1.800"/><circle cx="17" cy="17.500" r="1.800"/>')]
+process = "".join(f'<li><span class="mark"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{d}</svg></span><b aria-hidden="true">{i}</b><h3>{t}</h3><p>{x}</p></li>' for i, (t, x, d) in enumerate(PROCESS, 1))
 
 home = f"""
 <section class="hero"><h1>Your logo, on a shirt worth wearing.</h1>
 <div class="ring" role="group" aria-label="Our shirts">{cards_ring}</div>
-<div class="turn"><button type="button" class="prev" aria-label="Previous shirt">{ARROW}</button><button type="button" class="next" aria-label="Next shirt">{ARROW}</button></div>
-<div class="hero-cta"><a class="btn" href="#quote">Request a Bulk Quote <span aria-hidden="true">→</span></a>{quote(WA_ICON + "WhatsApp Us")}<a class="btn line" href="/estilo-catalogue.pdf" download="Estilo-catalogue.pdf">{DOWN_ICON}Download Catalogue</a></div></section>
+<div class="hero-cta"><a data-ask class="btn" href="#quote">Request a Bulk Quote <span aria-hidden="true">→</span></a>{quote(WA_ICON + "WhatsApp Us")}<a class="btn line" href="/estilo-catalogue.pdf" download="Estilo-catalogue.pdf">{DOWN_ICON}Download Catalogue</a></div></section>
 <section class="wrap statement"><dl><div><dt>Minimum order</dt><dd>5 pieces</dd></div><div><dt>Dispatch</dt><dd>48–72 hrs</dd></div><div><dt>Payment</dt><dd>50% advance</dd></div><div><dt>Delivery</dt><dd>Pan India</dd></div></dl>
 <p>Estilo makes custom polos and T-shirts for companies, events and teams. In over 5 years we have delivered more than 3 lakh pieces to 2,000+ customers across India.</p></section>
 <section class="wrap"><div class="head"><h2>Four styles to print on</h2><a href="/products">All products</a></div>{cards()}</section>
@@ -139,6 +157,8 @@ home = f"""
 <fieldset><legend>Print side</legend><div class="sides"><label><input type="radio" name="side" value="Front" checked><span>Front</span></label><label><input type="radio" name="side" value="Back"><span>Back</span></label><label><input type="radio" name="side" value="Front and back"><span>Both</span></label></div></fieldset>
 <fieldset><legend>Quantity</legend><div class="count"><button type="button" data-step="-1" aria-label="1 fewer">−</button><input name="quantity" type="number" min="5" value="25" inputmode="numeric" aria-label="Quantity" required><button type="button" data-step="1" aria-label="1 more">+</button></div></fieldset>
 <button class="btn" type="submit" data-phone="{PHONE}">Send on WhatsApp</button></form></section>
+<section class="wrap block process"><div class="process-head"><div><p class="kicker">Our process</p><h2>From enquiry to delivery, simple and transparent</h2></div><p>Every order follows the approved specification, production checks and dispatch coordination.</p></div>
+<ol>{process}</ol></section>
 <section class="block"><div class="wrap head"><h2>Twelve colours, ready for your logo</h2><a href="/products/estilo-mars-polo">See the Mars Polo</a></div><div class="spectrum">{spectrum}</div></section>
 <section class="wrap block print"><div class="print-stage"><figure><div><img src="/hero/polo-front.webp" alt="" loading="lazy"><img src="/hero/polo-collar-front.webp" alt="" loading="lazy"><i class="chest">Your logo</i></div><figcaption>Front</figcaption></figure><figure><div><img src="/hero/polo-back.webp" alt="" loading="lazy"><img src="/hero/polo-collar-back.webp" alt="" loading="lazy"><i class="back">Your logo</i></div><figcaption>Back</figcaption></figure></div>
 <div><h2>See it before you order it</h2><ol><li><h3>Design</h3><p>Pick a colour and upload your logo on the front or back.</p></li><li><h3>Confirm</h3><p>Send it on WhatsApp with your sizes and quantity. We reply with a quote, and a 50% advance starts your order.</p></li><li><h3>Receive</h3><p>When production is complete, pay the other 50% and we deliver, anywhere in India.</p></li></ol>{DESIGN}</div></section>
@@ -157,20 +177,37 @@ def item(p, tag="h2"):
 page("products/index.html", "Products | Estilo", "Estilo polos and round neck T-shirts.",
      f'<section class="intro"><h1>Products</h1></section><div class="shop">{"".join(map(item, PRODUCTS))}</div>', cls="catalog")
 
+# Product pages
+GO = '<i class="go" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></i>'
+def icon(d):
+    return f'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{d}</svg>'
+QUICK = [('<path d="M8 4l4 2 4-2 5 4-3 3-1-1v10H7V10l-1 1-3-3z"/>', "Order from only 5 pieces"),
+         ('<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>', "Dispatched in 48–72 hours"),
+         ('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14.5h3"/>', "Pay 50% to start your order")]
+quick = "".join(f"<li>{icon(d)}{t}</li>" for d, t in QUICK)
+
 for p in PRODUCTS:
+    k = p["img"]
     cut = next((i for i, b in enumerate(p["bullets"]) if b.startswith("Suitable for all")), len(p["bullets"]))
     rows = "".join("<tr>" + "".join(f"<td>{e(c)}</td>" for c in r) + "</tr>" for r in p["sizes"])
-    start = next(c for c in COLOURS if c["slug"] == START[p["img"]])
+    start = next(c for c in COLOURS if c["slug"] == START[k])
+    sizes = "".join(f'<button type="button" data-size="Chest {e(r[1])} in, height {e(r[3])} in" aria-pressed="false">{e(r[0])}</button>' for r in p["sizes"])
+    shot = lambda side, extra="": f'<img data-side="{side}" src="/estilo/{"cut" if side == "front" else "back"}/{k}-{start["slug"]}.webp" alt="{e(p["name"])} in {start["name"]}, {side}"{extra}>'
+    ask = f'<a data-ask="{e(SHORT[k])}" '  # the form names this product
+    more = "".join(item(x, "h3") for x in PRODUCTS if x is not p)
     body = f"""
-<div class="pdp" data-stage><div class="stage" data-shirt="{p["img"]}" data-name="{e(p["name"])}"><img src="/estilo/cut/{p["img"]}-{start["slug"]}.webp" alt="{e(p["name"])} in {start["name"]}" fetchpriority="high"></div>
-<div class="info"><div class="crumbs"><a href="/products">Products</a> / {e(p["name"])}</div><h1>{e(p["name"])}</h1><p class="spec">{e(p["spec"])}</p><p class="lead">{e(p["desc"])}</p>
-<p class="colour">Colour: <b data-label aria-live="polite">{start["name"]}</b></p><div class="estilo-dots">{dots(start["name"])}</div>
-<div class="row">{DESIGN}{quote("Request a quote", msg=f"Hi Estilo, I would like a quote for {p['name']}.")}</div>
-<ul>{"".join(f"<li>{e(b)}</li>" for b in p["bullets"][:cut])}<li>DTF printing for your logo, in unlimited colours</li></ul>
-<p class="note">The logo on the photo is a sample print. Shade can vary by 5% to 20%. Questions? <a class="link" href="tel:+{PHONE}">Call Estilo</a></p></div></div>
-<div class="wrap"><section class="block sizes"><div><h2>Size chart</h2><p class="note">Measurements in inches.</p></div>
-<div class="scroll"><table><thead><tr><th>Size</th><th>Full chest</th><th>Half chest</th><th>Height</th></tr></thead><tbody>{rows}</tbody></table></div></section>
-<section class="block"><div class="head"><h2>Other styles</h2><a href="/products">All products</a></div>{cards(skip=p["slug"])}</section></div>"""
+<div class="pdp" data-stage data-shirt="{k}" data-name="{e(p["name"])}"><div class="gallery"><div class="stage"><span data-view-label>Front</span>{shot("front", ' fetchpriority="high"')}{shot("back", " hidden")}</div>
+<div class="thumbs"><button type="button" data-view="front" aria-pressed="true" aria-label="Show the front">{shot("front")}</button><button type="button" data-view="back" aria-pressed="false" aria-label="Show the back">{shot("back")}</button></div></div>
+<div class="info"><div class="crumbs"><a href="/">Home</a><span>/</span><a href="/products">Products</a></div><p class="spec">{e(p["spec"])}</p><h1>{e(p["name"])}</h1><p class="lead">{e(p["desc"])}</p>
+<p class="pick-label"><span>Colour: <b data-label aria-live="polite">{start["name"]}</b></span></p><div class="estilo-dots">{dots(start["name"])}</div>
+<p class="pick-label"><span>Sizes: <b data-fit aria-live="polite">S to XXXL</b></span><a href="#size-chart">Size chart</a></p><div class="size-pick">{sizes}</div>
+<div class="buy">{DESIGN.replace("</button>", GO + "</button>")}{quote("Request a quote", msg=f"Hi Estilo, I would like a quote for {p['name']}.").replace("<a data-ask ", ask, 1).replace("</a>", GO + "</a>")}</div>
+<ul class="quick">{quick}</ul><p class="note">The logo on the photo is a sample print. Shade can vary by 5% to 20%.</p>
+<div class="folds"><details open><summary>Details</summary><ul>{"".join(f"<li>{e(b)}</li>" for b in p["bullets"][:cut])}<li>DTF printing for your logo, in unlimited colours</li></ul></details>
+<details id="size-chart"><summary>Size chart</summary><p>Measurements in inches.</p><div class="scroll"><table><thead><tr><th>Size</th><th>Full chest</th><th>Half chest</th><th>Height</th></tr></thead><tbody>{rows}</tbody></table></div></details>
+<details><summary>Payment and delivery</summary><p>Pay 50% in advance to start your order. When production is complete, pay the other 50%. We deliver only after the full payment is received, anywhere in India.</p></details></div></div></div>
+<section class="wrap block more"><div class="head"><h2>More styles</h2><a class="btn" href="/products">See all products{GO}</a></div><div class="shop">{more}</div></section>
+<div class="bar" data-stage-bar><img src="/estilo/cut/{k}-{start["slug"]}.webp" alt=""><div><b>{e(p["name"])}</b><span>{start["name"]}</span></div>{DESIGN.replace("</button>", GO + "</button>")}</div>"""
     page(f'products/{p["slug"]}/index.html', f'{p["name"]} | {p["spec"]} | Estilo', p["desc"], body, cls="product", full=True)
 
 # ---- Remaining pages ----
@@ -259,7 +296,7 @@ for slug, d in json.loads((WEB / "scripts/policies.json").read_text()).items():
 # Real customer reviews only: ("What they said", "Name", "Company or place"). They show above the videos once added.
 REVIEWS = []
 
-QUOTE = '<a class="btn" href="#enquiry">Get a free quote</a>'
+QUOTE = '<a data-ask class="btn" href="#enquiry">Get a free quote</a>'
 def acts(*buttons):
     return f'<div class="row">{"".join(buttons)}</div>'
 
@@ -348,6 +385,42 @@ SCHEMA = {"@context": "https://schema.org", "@graph": [
     {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": x}} for q, x in LFAQ]}]}
 page(f"{LANDING}/index.html", "Custom T-Shirt Printing in Kerala | Estilo Apparels", "Custom T-shirt printing in Kerala. Company uniforms, team and event T-shirts and polos with your logo. From 5 pieces, dispatched in 48–72 hours.",
      landing, f'<script type="application/ld+json">{json.dumps(SCHEMA, ensure_ascii=False)}</script>', cls="landing", full=True)
+
+# ---- Blog ----
+# To add an article: add its details to scripts/posts.json, its text to scripts/posts/<slug>.html, and a cover
+# picture to public/blog/covers/<slug>.webp (see build-blog-covers.py).
+POSTS = json.loads((WEB / "scripts/posts.json").read_text())
+half_rows = "".join(f"<tr><td>{r[0]}</td><td>{r[2]}</td><td>{r[3]}</td></tr>" for r in PRODUCTS[0]["sizes"])
+
+def cover(b, extra='loading="lazy"'):
+    return pic(f'/blog/covers/{b["slug"]}.webp', b["alt"], 1600, 900, extra)
+
+def day(b):
+    d = datetime.date.fromisoformat(b["date"])
+    return f'<time datetime="{b["date"]}">{d.day} {d:%B %Y}</time>'
+
+def teaser(b, tag="h2", extra='loading="lazy"'):
+    return (f'<a class="post" href="/blog/{b["slug"]}"><span class="cover">{cover(b, extra)}</span><span class="meta"><b>{e(b["topic"])}</b>{day(b)}</span>'
+            f'<{tag}>{e(b["title"])}</{tag}><p>{e(b["desc"])}</p></a>')
+
+page("blog/index.html", "Blog: T-shirt Printing Guides | Estilo Apparels", "Simple guides to choosing, printing and ordering custom T-shirts and polos, from Estilo Apparels in Kerala.",
+     f'<section class="intro"><h1>T-shirt guides</h1><p class="lead">Simple advice on choosing, printing and ordering custom T-shirts.</p></section>'
+     f'<div class="posts">{"".join(teaser(b, extra="") for b in POSTS)}</div>', cls="blog")
+
+for b in POSTS:
+    words = (WEB / f'scripts/posts/{b["slug"]}.html').read_text().replace("{sizes}", half_rows)
+    minutes = max(1, round(len(re.sub("<[^>]+>", " ", words).split()) / 200))
+    url, img = f'{SITE}/blog/{b["slug"]}', f'/blog/covers/{b["slug"]}.webp'
+    data = {"@context": "https://schema.org", "@graph": [
+        {"@type": "BlogPosting", "headline": b["title"], "description": b["desc"], "image": SITE + img, "datePublished": b["date"], "mainEntityOfPage": url,
+         "author": {"@type": "Organization", "name": "Estilo Apparels", "url": SITE}, "publisher": {"@type": "Organization", "name": "Estilo Apparels", "url": SITE}},
+        {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": u} for i, (n, u) in enumerate([("Home", SITE + "/"), ("Blog", SITE + "/blog"), (b["title"], url)], 1)]}]}
+    others = "".join(teaser(x, "h3") for x in POSTS if x is not b)
+    body = f"""<article><header class="post-head"><div class="crumbs"><a href="/">Home</a><span>/</span><a href="/blog">Blog</a></div><h1>{e(b["title"])}</h1><p class="meta"><b>{e(b["topic"])}</b>{day(b)}<span>{minutes} min read</span></p></header>
+<div class="cover">{cover(b, 'fetchpriority="high"')}</div><div class="prose">{words}
+<aside><h2>Ready to print your T-shirts?</h2><p>Start from 5 pieces. Send us your details, or try your logo on a shirt first.</p>{acts(quote(cls="btn"), DESIGN.replace("btn", "btn line"))}<p class="note">Learn more about <a href="/{LANDING}">custom T-shirt printing in Kerala</a>.</p></aside></div></article>
+<section class="block"><div class="head"><h2>More guides</h2><a href="/blog">All guides</a></div><div class="posts two">{others}</div></section>"""
+    page(f'blog/{b["slug"]}/index.html', f'{b["title"]} | Estilo', b["desc"], body, f'<script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script>', cls="blog", image=img, kind="article")
 
 (WEB / "public/sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{SITE}{u}</loc></url>\n" for u in PATHS if u != "/cart") + "</urlset>\n")
 (WEB / "public/robots.txt").write_text(f"User-agent: *\nDisallow: /admin\nDisallow: /login\n\nSitemap: {SITE}/sitemap.xml\n")

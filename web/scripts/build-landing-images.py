@@ -27,25 +27,26 @@ for slug, side in [("royal-blue", "back"), ("navy-blue", "front"), ("white", "fr
 
 # All twelve colours in one overlapping row
 order = ["white", "yellow", "ice-green", "peacock-green", "olive-green", "dark-grey", "black", "navy-blue", "royal-blue", "violet", "maroon", "red"]
-W, S, step = 2400, 620, 162
-row = Image.new("RGBA", (W, 640))
+W, S, step = 3200, 827, 216
+row = Image.new("RGBA", (W, 854))
 for i, slug in enumerate(order):
     im = polo(hexes[slug]).resize((S, S), Image.LANCZOS)
     x = (W - S - step * 11) // 2 + i * step
     shade = Image.new("RGBA", row.size)
-    shade.paste((8, 14, 40, 105), (x - 8, 14), im.getchannel("A"))
-    row.alpha_composite(shade.filter(ImageFilter.GaussianBlur(16)))
-    row.alpha_composite(im, (x, 8))
-row.crop(row.getbbox()).save(OUT / "colours.webp", quality=88, method=6)
+    shade.paste((8, 14, 40, 105), (x - 11, 19), im.getchannel("A"))
+    row.alpha_composite(shade.filter(ImageFilter.GaussianBlur(21)))
+    row.alpha_composite(im, (x, 11))
+row.crop(row.getbbox()).save(OUT / "colours.webp", quality=85, method=6)
 
 # Fabric and stitching close-ups
 def close(name, box, bg, out):
     im = Image.open(HERO / f"front-{name}.webp").convert("RGBA")
     # soften the rough cut-out edge
-    im.putalpha(im.getchannel("A").filter(ImageFilter.GaussianBlur(5)).point(lambda v: max(0, min(255, (v - 140) * 4))))
+    im.putalpha(im.getchannel("A").filter(ImageFilter.GaussianBlur(8)).point(lambda v: max(0, min(255, (v - 140) * 4))))
     base = Image.new("RGBA", im.size, bg)
     base.alpha_composite(im)
-    base.crop(box).resize((1000, 750), Image.LANCZOS).convert("RGB").filter(ImageFilter.UnsharpMask(1.6, 60, 2)).save(OUT / f"{out}.webp", quality=86, method=6)
+    k = im.width / 960
+    base.crop([round(v * k) for v in box]).resize((1000, 750), Image.LANCZOS).convert("RGB").filter(ImageFilter.UnsharpMask(1.6, 60, 2)).save(OUT / f"{out}.webp", quality=86, method=6)
 
 close("mars-contrast", (270, 20, 750, 380), "#E3E7EF", "collar")
 close("full-sleeve", (400, 170, 860, 515), "#E3E7EF", "pocket")

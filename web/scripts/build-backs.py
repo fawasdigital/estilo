@@ -16,8 +16,9 @@ def load(name):
     f, a = im[..., :3], im[..., 3]
     if name == "full-sleeve":  # the pocket left a patch on one side: cover it with the clean side, mirrored
         mask = np.zeros(a.shape, np.float32)
-        mask[150:640, 255:470] = 1
-        mask = cv2.GaussianBlur(mask, (0, 0), 16)[..., None]
+        k = len(a) / 960
+        mask[int(150*k):int(640*k), int(255*k):int(470*k)] = 1
+        mask = cv2.GaussianBlur(mask, (0, 0), 16 * k)[..., None]
         f = f * (1 - mask) + f[:, ::-1] * mask
     ys, xs = np.where(a > 5)
     box = slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1)
@@ -37,4 +38,4 @@ for name in ["mars-polo", "mars-contrast", "full-sleeve", "saleena"]:
         out = np.clip(t * s[..., None], 0, 255)
         if tl < 40: out = np.clip(out + (s[..., None] - .3) * 26, 0, 255)
         out = out * (1 - trim) + f * trim
-        Image.fromarray(np.dstack([out, a]).astype(np.uint8)).save(OUT / f"{name}-{c['slug']}.webp", quality=86, method=4)
+        Image.fromarray(np.dstack([out, a]).astype(np.uint8)).save(OUT / f"{name}-{c['slug']}.webp", quality=84, method=4)

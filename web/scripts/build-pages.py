@@ -347,7 +347,7 @@ LFAQ = [("Where can I get custom T-shirts printed in Kerala?", "Estilo Apparels 
 grid = lambda rows, tag="ul": f"<{tag} class=\"points\">" + "".join(f"<li><h3>{h}</h3><p>{t}</p></li>" for h, t in rows) + f"</{tag}>"
 reviews = "".join(f"<figure><blockquote>{e(q)}</blockquote><figcaption><b>{e(n)}</b>{e(w)}</figcaption></figure>" for q, n, w in REVIEWS)
 size_head = "<tr><th>Size</th><th>Full chest</th><th>Half chest</th><th>Height</th></tr>"
-SHIRTS = '<img class="trio" src="/hero/kerala-shirts.webp" srcset="/hero/kerala-shirts-720.webp 720w, /hero/kerala-shirts.webp 1120w" sizes="(max-width:760px) 96vw, 54vw" alt="Navy polo, red round neck T-shirt and black polo with red collar, each with a company logo on the chest" width="1120" height="656" fetchpriority="high">'
+SHIRTS = '<img class="trio" src="/hero/kerala-shirts-1200.webp" srcset="/hero/kerala-shirts-720.webp 720w, /hero/kerala-shirts-1200.webp 1200w, /hero/kerala-shirts-2000.webp 2000w" sizes="(max-width:760px) 96vw, 54vw" alt="Navy polo, red round neck T-shirt and black polo with red collar, each with a company logo on the chest" width="1120" height="656" fetchpriority="high">'
 landing = f"""
 <section class="lp-hero"><div class="wrap"><div class="pitch"><h1>Custom <span class="nb">T-shirt</span> printing <span class="nb">in Kerala</span></h1>
 <p>Premium polos and T-shirts with your logo, for companies, teams and events. Start from 5 pieces.</p>
